@@ -167,10 +167,12 @@
         </view>
         <view class="panel">
           <view class="h3">募兵（铜/粮排队招募：每 10 兵 1 秒、至少 10 秒，到时入伍；队列最多 8 批，可取消全额返还）</view>
+          <view class="small">v5.18 兵种属性（基础值）：攻 / 防 / 血 / 蓄力（越高出手越快）/ 移速（入场推进速度）；克制：骑兵克步兵、步兵克弓兵、弓兵克骑兵（车兵无克制）。实战胜负还要看武将三维与科技加成。</view>
           <view wx:for="{{barrack.units}}" wx:key="u" class="rowline {{item.locked ? 'done' : ''}}">
             <view class="grow">
               <view><text class="nm">{{item.u}}</text> <text class="tag">{{item.type}}{{item.tier}}阶</text> <text class="small">{{item.unlock}}</text></view>
               <view class="small">铜{{item.cu}}/粮{{item.fd}} 每兵</view>
+              <view class="small">{{item.stats}}</view>
             </view>
             <view class="btn sm {{item.can ? '' : 'dis'}}" data-act="recruit" data-v="{{item.u}}" bindtap="onTap">招100</view>
           </view>

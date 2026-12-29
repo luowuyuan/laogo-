@@ -183,12 +183,13 @@
     4: ['近卫兵', '弩骑兵', '骁骑兵']
   };
   // v5.8 资源点：5 类 × 40 坑；每秒产出 = 等级 × per（下调到合理量级）
+  // v5.18：资源点改为「占领 1 小时内的总储量」制（挖完即枯竭，重归黄巾换新矿）
   var RES_TYPES = {
-    food:      {name:'粮田',     ch:'粮',     per:400},
-    copper:    {name:'铜矿',     ch:'铜',     per:200},
-    stone_enh: {name:'强化石矿', ch:'强化石', per:1.2},
-    stone_amp: {name:'增幅石矿', ch:'增幅石', per:0.4},
-    gold:      {name:'金矿',     ch:'黄金',   per:0.25}
+    food:      {name:'粮田',     ch:'粮',     total:12000},
+    copper:    {name:'铜矿',     ch:'铜',     total:6000},
+    stone_enh: {name:'强化石矿', ch:'强化石', total:12},
+    stone_amp: {name:'增幅石矿', ch:'增幅石', total:4},
+    gold:      {name:'金矿',     ch:'黄金',   total:3}
   };
   var RES_ORDER = ['food','copper','stone_enh','stone_amp','gold'];
   var RES_N = 40;                    // 资源点坑位 40 个
@@ -2383,7 +2384,7 @@
     return list;
   }
   function rerollResource(S, p){
-    p.type = rollResType(S); p.lv = rollResLv(S); p.owner = '黄巾'; p.expireAt = 0; p.takenAt = 0;
+    p.type = rollResType(S); p.lv = rollResLv(S); p.owner = '黄巾'; p.expireAt = 0; p.takenAt = 0; p.remain = 0;
     return p;
   }
   // 占领满 1 小时：重归黄巾，并随机换上新的类别与等级（可再被夺取）
@@ -2393,10 +2394,12 @@
     return p;
   }
   function resourceById(S, id){ for(var i = 0; i < S.resources.length; i++) if(S.resources[i].id === id) return S.resources[i]; return null; }
-  function resYield(type, lv){ return RES_TYPES[type] ? lv * RES_TYPES[type].per : 0; }          // 每秒产出 = 等级 × 倍率
+  function resYield(type, lv){ return RES_TYPES[type] ? lv * RES_TYPES[type].total : 0; }   // v5.18：该点 1 小时总储量（等级 × 单级储量）
+  function resPerSec0(type, lv){ return resYield(type, lv) / (RES_HOLD_MS / 1000); }        // 储量的均摊每秒 (总储量 / 3600)
   function resPerSec(p){
     if(!p || p.owner !== '我') return 0;
-    return resYield(p.type, p.lv);
+    if(p.remain !== undefined && p.remain <= 0) return 0;
+    return resPerSec0(p.type, p.lv);
   }
   // 资源点独立每秒收益：每个已占点各自计时、各自计入（粮 / 铜 / 强化石 / 增幅石 / 黄金）
   function resPointRates(S){
@@ -2708,7 +2711,7 @@
       } else if(kind === 'resource'){
         var p = resourceById(S, ctx.targetId);
         var nowT = S.lastTick || Date.now();
-        if(p){ p.owner = '我'; p.takenAt = nowT; p.expireAt = nowT + RES_HOLD_MS; }
+        if(p){ p.owner = '我'; p.takenAt = nowT; p.expireAt = nowT + RES_HOLD_MS; p.remain = resYield(p.type, p.lv); }
         cleared = true;
         var rty = RES_TYPES[p.type], rps = resPerSec(p);
         settle.push('★ 占领 ' + CITY_MAP[p.city].n + ' 郊 ' + rty.name + ' Lv' + p.lv + '：' + rty.ch + ' +' + fmt(rps) + '/秒，持续 1 小时（到期重归黄巾，随机另换新矿）');
@@ -2797,7 +2800,11 @@
     }
     // ⑤ 资源点：每个已占点独立计时，满 1 小时到期 → 重归黄巾并随机换类别 / 等级
     (S.resources || []).forEach(function(p){
-      if(p.owner === '我' && p.expireAt && now >= p.expireAt) expireResource(S, p);
+      if(p.owner !== '我') return;
+      if(p.expireAt && now >= p.expireAt){ expireResource(S, p); return; }
+      if(p.remain === undefined) p.remain = resYield(p.type, p.lv);
+      p.remain = Math.max(0, p.remain - resPerSec0(p.type, p.lv) * dt);
+      if(p.remain <= 0){ var oTy = RES_TYPES[p.type].name; expireResource(S, p); pushLog(S, '【资源点】' + CITY_MAP[p.city].n + ' 郊 ' + oTy + ' 已采尽，重归黄巾，另换新矿 → ' + RES_TYPES[p.type].name + ' Lv' + p.lv, 'l-sys'); }
     });
     if(!S.battleQueue) S.battleQueue = [];
     // ① 建筑（每封地一个工程）
@@ -2981,6 +2988,7 @@
       if(resBad) S.resources = genResources(S);
       S.resources.forEach(function(p){
         if(p.expireAt === undefined || p.expireAt === null) p.expireAt = 0;
+        if(p.remain === undefined) p.remain = (p.owner === '我') ? Math.max(0, resYield(p.type, p.lv)) : 0;   // v5.18 储量
         if(p.takenAt === undefined || p.takenAt === null) p.takenAt = 0;
         if(p.owner === '我' && !p.expireAt) p.expireAt = (S.lastTick || Date.now()) + RES_HOLD_MS;
         if(p.owner !== '我'){ p.owner = '黄巾'; p.expireAt = 0; }
@@ -3145,15 +3153,15 @@
     tick(S, T0 + 130000);
     var ores = runQueuedBattles(S)[0];
     chk('资源点战斗胜利并占领', ores.win === true && p1.owner === '我');
-    chk('资源点占领后每秒产出 = 等级 × 200（v5.8：铜矿 Lv1 → +200/秒，与封地收益独立叠加）', Math.abs((rates(S).copper - copPre) - 200) < 0.01);
+    chk('v5.18 资源点改为每小时总储量：铜矿 Lv1 总储量 6,000 → 均摊 1.667/秒', Math.abs((rates(S).copper - copPre) - 6000 / 3600) < 1e-3 && p1.remain > 5900 && p1.remain <= 6000);
     chk('资源点占领计时 1 小时（expireAt = 占领时刻 + 3600000）', p1.expireAt === (T0 + 130000) + RES_HOLD_MS && p1.takenAt === T0 + 130000);
     chk('资源点战利品按统一标准结算（铜/粮/黄金/声望同套 + 持续 1 小时提示）', ores.settle.some(function(s){ return s.indexOf('战利品（歼敌战力') === 0 && s.indexOf('黄金 +') >= 0; }) && ores.settle.some(function(s){ return s.indexOf('持续 1 小时') >= 0; }));
     chk('已占资源点不能再打', canExpedition(S, 'resource', p1.id, [{gid:g1.id, unit:'民兵', count:1}]).ok === false);
     // 到期：1 小时后重归黄巾并随机换新矿，收益停止；其他已占点不受影响
     p1.owner = '我'; p1.expireAt = T0 + 130000 + RES_HOLD_MS;
-    var r2b = S.resources[1]; r2b.owner = '我'; r2b.type = 'gold'; r2b.lv = 2; r2b.expireAt = T0 + 130000 + RES_HOLD_MS * 2;
+    var r2b = S.resources[1]; r2b.owner = '我'; r2b.type = 'gold'; r2b.lv = 2; r2b.expireAt = T0 + 130000 + RES_HOLD_MS * 2; r2b.remain = 1e9;   // 储量人为留足，只看到期逻辑
     tick(S, p1.expireAt + 1000);
-    chk('资源点占领满 1 小时到期：重归黄巾、收益停止（另一金矿点仍照常产出 0.25×2=0.5 金/秒）', p1.owner === '黄巾' && Math.abs(rates(S).copper - copPre) < 0.01 && resPointRates(S).gold === 0.5 && resPointRates(S).copper === 0);
+    chk('资源点占领满 1 小时到期：重归黄巾、收益停止（另一金矿点仍照常产出 3×2/3600 金/秒）', p1.owner === '黄巾' && Math.abs(rates(S).copper - copPre) < 0.01 && Math.abs(resPointRates(S).gold - 6 / 3600) < 1e-9 && resPointRates(S).copper === 0);
     chk('到期重随心矿：类别在 5 类内、等级 1–5、可再次出征', !!RES_TYPES[p1.type] && p1.lv >= 1 && p1.lv <= RES_LEVEL_MAX && p1.expireAt === 0 && canExpedition(S, 'resource', p1.id, [{gid:g1.id, unit:'民兵', count:1}]).ok === true);
     r2b.owner = '黄巾'; r2b.expireAt = 0;   // 还原，不影响后续
     // —— 商城 / 道具 / 突破 ——
@@ -3362,8 +3370,8 @@
     chk('存读档保留部队、装备与上限加成（v5.8：将印 50 读档裁到 20）', !!S3 && S3.armies.length === S.armies.length && S3.armies[0].squads.length === 2 && S3.buffs.jiangyin === 20 && S3.equips.length === S.equips.length && !!S3.generals[0].equip);
     // ================= v5.3 资源点 / 黄巾指数 / 统一战利品 自检 =================
     // 资源点：5 类倍率（每秒 = 等级 × 倍率）
-    chk('资源点倍率 v5.8：铜 200 / 粮 400 / 强化石 1.2 / 增幅石 0.4 / 黄金 0.25（×等级，每秒）', RES_TYPES.copper.per === 200 && RES_TYPES.food.per === 400 && RES_TYPES.stone_enh.per === 1.2 && RES_TYPES.stone_amp.per === 0.4 && RES_TYPES.gold.per === 0.25 && RES_ORDER.length === 5 && RES_N === 40 && RES_HOLD_MS === 3600000);
-    chk('resYield = 等级 × 倍率（v5.8 Lv3：铜 600 / 粮 1200 / 强化石 3.6 / 增幅石 1.2 / 黄金 0.75）', Math.abs(resYield('copper', 3) - 600) < 1e-9 && Math.abs(resYield('food', 3) - 1200) < 1e-9 && Math.abs(resYield('stone_enh', 3) - 3.6) < 1e-9 && Math.abs(resYield('stone_amp', 3) - 1.2) < 1e-9 && Math.abs(resYield('gold', 3) - 0.75) < 1e-9);
+    chk('v5.18 资源点单级总储量：铜 6000 / 粮 12000 / 强化石 12 / 增幅石 4 / 黄金 3（×等级，1 小时挖完）', RES_TYPES.copper.total === 6000 && RES_TYPES.food.total === 12000 && RES_TYPES.stone_enh.total === 12 && RES_TYPES.stone_amp.total === 4 && RES_TYPES.gold.total === 3 && RES_ORDER.length === 5 && RES_N === 40 && RES_HOLD_MS === 3600000);
+    chk('resYield = 等级 × 单级总储量（v5.18 Lv3：铜 18000 / 粮 36000 / 强化石 36 / 增幅石 12 / 黄金 9）', Math.abs(resYield('copper', 3) - 18000) < 1e-9 && Math.abs(resYield('food', 3) - 36000) < 1e-9 && Math.abs(resYield('stone_enh', 3) - 36) < 1e-9 && Math.abs(resYield('stone_amp', 3) - 12) < 1e-9 && Math.abs(resYield('gold', 3) - 9) < 1e-9);
     // 黄巾：每级指数上升 + 每 3 级跨兵种等级
     chk('黄巾每级兵力指数上升（每队 ×' + BANDIT_GROW + '：Lv1 150 → Lv13 ' + banditSquadCount(13) + '）', banditSquadCount(1) === BANDIT_BASE && banditSquadCount(2) === Math.round(BANDIT_BASE * BANDIT_GROW) && banditSquadCount(13) > 10 * banditSquadCount(1) && banditSquadCount(12) > 5 * banditSquadCount(1));
     (function(){
@@ -3399,12 +3407,12 @@
       rd.type = 'food'; rd.lv = 1; rd.owner = '我'; rd.expireAt = t7 + 3600000;
       tick(S7, t7);                                         // 校准 lastTick（避免 dt 包含前面战斗的 10 秒）
       var pr7 = resPointRates(S7);
-      chk('多个资源点独立每秒收益（v5.8：铜 400 + 粮 400 + 强化石 2.4 + 黄金 0.75 每秒）', pr7.copper === 400 && pr7.food === 400 && pr7.stone_enh === 2.4 && pr7.stone_amp === 0 && pr7.gold === 0.75 && rates(S7).stone_enh === 2.4 && rates(S7).gold === 0.75);
+      chk('多个资源点独立每秒收益（v5.18 均摊：铜 Lv2 3.333 + 粮 Lv1 3.333 + 强化石 Lv2 0.0067 + 黄金 Lv3 0.0025 每秒）', Math.abs(pr7.copper - 12000 / 3600) < 1e-9 && Math.abs(pr7.food - 12000 / 3600) < 1e-9 && Math.abs(pr7.stone_enh - 24 / 3600) < 1e-9 && pr7.stone_amp === 0 && Math.abs(pr7.gold - 9 / 3600) < 1e-9);
       var c7 = S7.res.copper, f7 = S7.res.food, e7 = S7.items.stone_enh || 0, g7b = S7.gold, rr7 = rates(S7);
       tick(S7, t7 + 1000);
-      chk('tick 1 秒：铜/粮按 rates 增加，强化石 +2（2.4 入账取整）、黄金 0.25 累加器 + 0.75 = 满 1 入账', Math.abs((S7.res.copper - c7) - rr7.copper) < 0.01 && Math.abs((S7.res.food - f7) - rr7.food) < 0.01 && S7.items.stone_enh === e7 + 2 && S7.gold === g7b + 1 && (S7.items.stone_amp || 0) === 0);
+      chk('tick 1 秒：铜/粮按 rates 增加（v5.18 储量均摊，石/金不再一秒入账）', Math.abs((S7.res.copper - c7) - rr7.copper) < 0.01 && Math.abs((S7.res.food - f7) - rr7.food) < 0.01 && S7.items.stone_enh === e7 && S7.gold === g7b && (S7.items.stone_amp || 0) === 0);
       tick(S7, rb.expireAt + 500);
-      chk('各点独立到期：强化石矿到点归黄巾 → 强化石收益归零；铜/粮/金矿仍在产出', rb.owner === '黄巾' && resPointRates(S7).stone_enh === 0 && resPointRates(S7).copper === 400 && resPointRates(S7).gold === 0.75 && resPointRates(S7).food === 400 && S7.items.stone_enh > e7 + 6);
+      chk('各点独立到期：强化石矿到点归黄巾 → 强化石收益归零；铜/粮/金矿仍在产出', rb.owner === '黄巾' && resPointRates(S7).stone_enh === 0 && Math.abs(resPointRates(S7).copper - 12000 / 3600) < 1e-9 && Math.abs(resPointRates(S7).gold - 9 / 3600) < 1e-9 && Math.abs(resPointRates(S7).food - 12000 / 3600) < 1e-9);
       var acc7 = S7.acc.enh;
       tick(S7, ra.expireAt + 1000);
       chk('其余点到 1 小时后同样到期：重归黄巾并重随类别等级，资源点收益清零', ra.owner === '黄巾' && rc.owner === '黄巾' && rd.owner === '黄巾' && ra.expireAt === 0 && !!RES_TYPES[rc.type] && rc.lv >= 1 && rc.lv <= 5 && resPointRates(S7).copper + resPointRates(S7).gold + resPointRates(S7).food === 0);
@@ -3861,7 +3869,7 @@
   }
 
   module.exports = {
-    VERSION: '5.17', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.18', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -3901,7 +3909,7 @@
     canBreakthrough: canBreakthrough, breakthrough: breakthrough,
     canBuy: canBuy, buyItem: buyItem, useItem: useItem,
     banditAt: banditAt, banditLabel: banditLabel, genBanditPage: genBanditPage, banditSetLv: banditSetLv, banditLvStep: banditLvStep, respawnBandit: respawnBandit, banditSquads: banditSquads,
-    resourceById: resourceById, resPerSec: resPerSec, resourceGarrison: resourceGarrison, genResources: genResources,
+    resourceById: resourceById, resPerSec: resPerSec, resPerSec0: resPerSec0, resourceGarrison: resourceGarrison, genResources: genResources,
     cityGarrison: cityGarrison,
     canOpenFief: canOpenFief, openFief: openFief, targetCity: targetCity,
     unitMoveSpeed: unitMoveSpeed, formationSpeed: formationSpeed, expeditionSeconds: expeditionSeconds,

@@ -158,6 +158,7 @@ function vm_barrack(){
   var units = E.UNIT_ORDER.map(function(u){
     var U = E.UNITS[u], bk = E.UNIT_TYPE_BUILDING[U.type], bl = E.bestBarrack(S, u), req = E.TIER_REQ[U.tier], c = E.unitCost(S, u), ok = E.canRecruit(S, u, 100);
     return { u: u, type: U.type, tier: U.tier, pop: U.pop, cu: fmt(c.copper), fd: fmt(c.food), locked: bl < req,
+      stats: '攻 ' + U.atk + ' ｜ 防 ' + U.def + ' ｜ 血 ' + U.hp + ' ｜ 蓄力 ' + U.spd + ' ｜ 移速 ' + U.mov, 
       unlock: bl < req ? ('需' + E.BUILDINGS[bk].name + ' Lv' + req) : (E.BUILDINGS[bk].name + ' Lv' + bl), can: ok.ok, reason: ok.reason || '' };
   });
   var q = S.recruitQ.map(function(x, i){
@@ -328,8 +329,9 @@ function vm_map(){
     var rlist = S.resources.slice(pg0.pg * PAGE_SIZE, pg0.pg * PAGE_SIZE + PAGE_SIZE).map(function(p){
       var ty = E.RES_TYPES[p.type], mine = p.owner === '我';
       var left = Math.max(0, Math.ceil(((p.expireAt || 0) - nowR) / 60000));
+      var total = E.resYield(p.type, p.lv), remain = p.remain === undefined ? 0 : Math.floor(p.remain), per = total / 3600;
       return { id: p.id, text: cname(p.city) + ' 郊 · ' + ty.name + ' Lv' + p.lv, owned: mine,
-        rate: mine ? ('+' + fmt(E.resYield(p.type, p.lv)) + ty.ch + '/秒 · 余 ' + left + ' 分') : ('占后 ' + ty.ch + ' +' + fmt(E.resYield(p.type, p.lv)) + '/秒 × 1 小时') };
+        rate: mine ? ('已采 ' + fmt(total - remain) + '/' + fmt(total) + ty.ch + '（' + (Math.round(per * 1000) / 1000) + '/秒，约 ' + left + ' 分到期）') : ('占后 1 小时共 ' + fmt(total) + ty.ch + '（≈' + fmt(per) + '/秒），采尽即枯竭') };
     });
     return { mn: mn, chips: chips, head: head, mode: 'res', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, titles: titles, quests: questPanel, res: { hint: '已占 ' + mineRes.length + '/' + E.RES_N + ' · ' + resGainText(pr0), pager: pg0, list: rlist } };
   }
