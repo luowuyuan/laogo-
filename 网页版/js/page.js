@@ -306,6 +306,8 @@ function vm_map(){
     txt: '图鉴：名将 ' + E.codexFamousN(S) + '/' + E.FAMOUS_ORDER.length + '（每 10 名全军 攻/防/血 +1%，现 +' + Math.round(E.codexBonus(S) * 100) + '%）｜ 装备品质 ' + E.codexEquipN(S) + '/6' };
   var ttL = E.titleList(S);
   var titles = { list: ttL, done: ttL.filter(function(x){ return x.done; }).length, total: ttL.length, bonus: (function(){ var b = E.titleBonus(S), parts = []; if(b.atk) parts.push('攻/防/血 +' + Math.round(b.atk * 100) + '%'); if(b.tax) parts.push('铜粮战利品 +' + Math.round(b.tax * 100) + '%'); return parts.join('、') || '暂无'; })() };
+  var qsP = E.dailyQuests(S, Date.now());
+  var questPanel = { day: qsP.day, list: qsP.list.map(function(q, i){ var cc = E.canClaimQuest(S, i, Date.now()); return { i: i, name: q.name, text: q.cur + '/' + q.need + q.unit, gold: q.gold, copper: fmt(q.copper), food: fmt(q.food), done: !!q.done, claimed: !!q.claimed, can: cc.ok }; }), doneN: qsP.list.filter(function(q){ return q.done; }).length, claimedN: qsP.list.filter(function(q){ return q.claimed; }).length, total: qsP.list.length };
   var natList = E.NAT_POLICIES.map(function(po){
     var lv = E.natOf(S, po.id), cu = E.canUpNat(S, po.id);
     return { id: po.id, name: po.name, desc: po.desc, lv: lv, max: E.NAT_MAX, can: cu.ok, reason: cu.ok ? '' : cu.reason, maxed: lv >= E.NAT_MAX };
@@ -329,7 +331,7 @@ function vm_map(){
       return { id: p.id, text: cname(p.city) + ' 郊 · ' + ty.name + ' Lv' + p.lv, owned: mine,
         rate: mine ? ('+' + fmt(E.resYield(p.type, p.lv)) + ty.ch + '/秒 · 余 ' + left + ' 分') : ('占后 ' + ty.ch + ' +' + fmt(E.resYield(p.type, p.lv)) + '/秒 × 1 小时') };
     });
-    return { mn: mn, chips: chips, head: head, mode: 'res', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, titles: titles, res: { hint: '已占 ' + mineRes.length + '/' + E.RES_N + ' · ' + resGainText(pr0), pager: pg0, list: rlist } };
+    return { mn: mn, chips: chips, head: head, mode: 'res', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, titles: titles, quests: questPanel, res: { hint: '已占 ' + mineRes.length + '/' + E.RES_N + ' · ' + resGainText(pr0), pager: pg0, list: rlist } };
   }
   var nat = mn, list = E.citiesOfNation(nat);
   var mineCnt = 0; list.forEach(function(ct){ if(E.isMine(S, ct.c)) mineCnt++; });
@@ -356,7 +358,7 @@ function vm_map(){
       taxReady: !!(txI && txI.ready),
       govOpts: mineS ? S.generals.filter(function(g){ return g.state !== 'march' && E.govCityOf(S, g.id) !== sc.c; }).slice(0, 10).map(function(g){ return { id: g.id, name: clsName(g) + '·' + g.name + ' Lv' + g.lv }; }) : [] };
   }
-  return { mn: mn, chips: chips, head: head, mode: 'city', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, titles: titles, city: { name: E.NATIONS[nat].name + ' · ' + list.length + ' 城（已据 ' + mineCnt + '）', pager: pg, list: rows, detail: detail } };
+  return { mn: mn, chips: chips, head: head, mode: 'city', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, titles: titles, quests: questPanel, city: { name: E.NATIONS[nat].name + ' · ' + list.length + ' 城（已据 ' + mineCnt + '）', pager: pg, list: rows, detail: detail } };
 }
 function vmExpBandit(){
   var lv = Math.max(1, S.banditLv || 1), cells = [];
@@ -481,7 +483,7 @@ window.Page({
     this.setData({ canvasH: canvasH });
     var saved = loadSave();
     S = saved || null;
-    if(saved){ E.tick(S, Date.now()); }
+    if(saved){ E.tick(S, Date.now()); var og = E.applyOffline(S, Date.now()); if(og && og.ok) wx.showModal({ title: '离线收益', content: '离线 ' + og.mins + ' 分钟（上限 8 小时）：铜 +' + fmt(og.copper) + '、粮 +' + fmt(og.food), showCancel: false }); }
     this.refresh();
   },
   onShow: function(){
@@ -609,6 +611,7 @@ window.Page({
       case 'socket': r = E.socketGem(S, S.bagSel, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '镶嵌成功：' + E.gemName(v), icon: 'none' }); this.refresh(); break;
       case 'unsocket': r = E.unsocketGem(S, S.bagSel, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '已卸下 ' + E.gemName(r.gem), icon: 'none' }); this.refresh(); break;
       case 'combgem': r = E.combineGem(S, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '合成成功：' + E.gemName(r.gem), icon: 'none' }); this.refresh(); break;
+      case 'claimq': r = E.claimQuest(S, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '委托奖励：金+' + r.gold + ' 铜+' + fmt(r.copper) + ' 粮+' + fmt(r.food), icon: 'none' }); this.refresh(); break;
       case 'nat': r = E.upNat(S, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: E.natPolicy(v).name + ' → ' + r.lv + ' 级', icon: 'none' }); this.refresh(); break;
       case 'tax': { var tr = E.collectTax(S, v); if(!tr.ok) wx.showToast({ title: tr.reason, icon: 'none' }); else wx.showToast({ title: '征收：铜+' + fmt(tr.copper) + ' 粮+' + fmt(tr.food), icon: 'none' }); this.refresh(); break; }
       case 'gov': { var gr = E.appointGov(S, v, d.g); if(!gr.ok) wx.showToast({ title: gr.reason, icon: 'none' }); else wx.showToast({ title: '已委任城主', icon: 'none' }); this.refresh(); break; }

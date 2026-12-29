@@ -402,7 +402,7 @@
         <view class="panel">
           <view class="h2">大地图</view>
           <view class="small">{{map.head}}</view>
-          <view class="small">{{map.empire.progress}} ｜ 第 {{map.empire.cycle}} 周目</view>
+          <view class="small">{{map.empire.progress}} ｜ 第 {{map.empire.cycle}} 周目（每多一周目全军 攻/防/血 +5%，最高 +50%）</view>
           <view wx:if="{{map.empire.won}}" class="ops"><view class="btn acc" data-act="newcycle" bindtap="onTap">开新朝 → 下一周目</view></view>
           <view class="ops">
             <text class="small">改换门庭（{{map.change.cost}}黄金，率城改旗，{{map.change.busy ? '部队在外不可换' : '可换'}}）：</text>
@@ -476,6 +476,17 @@
             </view>
           </block>
           <!-- 成就 -->
+          <view class="h3">每日委托 {{map.quests.doneN}} / {{map.quests.total}}（已领 {{map.quests.claimedN}}）</view>
+          <view class="small">v5.15：每天 3 条委托（{{map.quests.day}}），完成后在这里领取奖励，次日 0 点重随。</view>
+          <view wx:for="{{map.quests.list}}" wx:key="i" class="rowline {{item.claimed ? 'done' : ''}}">
+            <view class="grow">
+              <view><text class="nm">{{item.name}}</text> <text class="tag">{{item.text}}</text></view>
+              <view class="small">奖：黄金 {{item.gold}} · 铜 {{item.copper}} · 粮 {{item.food}}</view>
+            </view>
+            <view wx:if="{{item.claimed}}" class="tag ok">已领取</view>
+            <view wx:elif="{{item.can}}" class="btn sm acc" data-act="claimq" data-v="{{item.i}}" bindtap="onTap">领取</view>
+            <view wx:else class="tag">进行中</view>
+          </view>
           <view class="h3">称号 {{map.titles.done}} / {{map.titles.total}}（当前加成：{{map.titles.bonus}}）</view>
           <view class="small">v5.14：达成条件即永久生效，并奖 100 黄金。</view>
           <view wx:for="{{map.titles.list}}" wx:key="id" class="rowline {{item.done ? 'done' : ''}}">

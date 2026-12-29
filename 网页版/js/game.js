@@ -281,7 +281,7 @@
       famousTaken: {}, famousPending: [],
       expeditions: [], battleQueue: [], lastOutcome: null, logs: [],
       tab: 'fief', expTab: 'bandit', cityPage: 0, resPage: 0, sel: 0, mapSel: home, mapPage: 0, mapNation: nation, cityNation: null,
-      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null, gems: {}, tactic: {inf:0, arc:0, cav:0, cha:0}, siegeLv: 0, equipDex: {}, nat: {}, natPts: 0, titles: {}, taxN: 0,
+      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null, gems: {}, tactic: {inf:0, arc:0, cav:0, cha:0}, siegeLv: 0, equipDex: {}, nat: {}, natPts: 0, titles: {}, taxN: 0, quests: null, lastSeenAt: 0,
       tavern: {list: [], cdUntil: 0},
       cycle: 1, emperor: {won: false, at: 0, cycle: 1}, stats: {wins: 0, losses: 0}
     };
@@ -746,6 +746,7 @@
     if(!S.tactic) S.tactic = {inf:0, arc:0, cav:0, cha:0};
 
     S.tactic[arm] = (S.tactic[arm] || 0) + 1;
+    bumpQuest(S, 'tactic', 1);   // v5.15 每日委托
 
     var n = S.tactic[arm];
 
@@ -798,6 +799,133 @@
   }
 
 
+
+  /* ================= v5.15 每日委托（每天 3 条，日日不同） =================
+
+     完成条件由平时行为自动推进（剿黄巾 / 讨天公营 / 征收 / 强化 / 征兵 / 研阵 / 破城），
+
+     完成后在【地图】页领取 黄金 + 铜 + 粮。每日 0 点（本地日期）重随。 */
+
+  var QUEST_POOL = [
+
+    {id:'kill',   name:'剿灭黄巾',   need:5,   unit:'次', gold:80,  copper:1500, food:1500},
+
+    {id:'boss',   name:'讨伐天公营', need:1,   unit:'次', gold:60,  copper:800,  food:800},
+
+    {id:'tax',    name:'城池征收',   need:3,   unit:'次', gold:60,  copper:800,  food:800},
+
+    {id:'enh',    name:'强化装备',   need:2,   unit:'次', gold:60,  copper:800,  food:800},
+
+    {id:'rec',    name:'征兵入伍',   need:300, unit:'兵', gold:60,  copper:800,  food:800},
+
+    {id:'tactic', name:'研习阵法',   need:1,   unit:'次', gold:80,  copper:800,  food:800},
+
+    {id:'siege',  name:'攻破城池',   need:1,   unit:'座', gold:120, copper:1200, food:1200}
+
+  ];
+
+  function questDef(id){ for(var i = 0; i < QUEST_POOL.length; i++) if(QUEST_POOL[i].id === id) return QUEST_POOL[i]; return null; }
+
+  function dailyQuests(S, nowMs){
+
+    var k = dayKey(nowMs);
+
+    if(!S.quests || S.quests.day !== k){
+
+      var pool = QUEST_POOL.slice(), list = [];
+
+      for(var i = 0; i < 3 && pool.length; i++){
+
+        var q = pool.splice(Math.floor(rnd(S) * pool.length) % pool.length, 1)[0];
+
+        list.push({id:q.id, name:q.name, need:q.need, unit:q.unit, gold:q.gold, copper:q.copper, food:q.food, cur:0, done:0, claimed:0});
+
+      }
+
+      S.quests = {day: k, list: list};
+
+    }
+
+    return S.quests;
+
+  }
+
+  function bumpQuest(S, id, n, nowMs){
+
+    var qs = dailyQuests(S, nowMs);
+
+    (qs.list || []).forEach(function(q){
+
+      if(q.id === id && !q.done){ q.cur = Math.min(q.need, (q.cur || 0) + (n || 1)); if(q.cur >= q.need) q.done = 1; }
+
+    });
+
+  }
+
+  function canClaimQuest(S, idx, nowMs){
+
+    var qs = dailyQuests(S, nowMs), q = qs.list[idx];
+
+    if(!q) return {ok:false, reason:'无此委托'};
+
+    if(q.claimed) return {ok:false, reason:'已领取'};
+
+    if(!q.done) return {ok:false, reason:'尚未完成（' + q.cur + '/' + q.need + '）'};
+
+    return {ok:true, gold:q.gold, copper:q.copper, food:q.food};
+
+  }
+
+  function claimQuest(S, idx, nowMs){
+
+    var r = canClaimQuest(S, idx, nowMs); if(!r.ok) return r;
+
+    var q = dailyQuests(S, nowMs).list[idx];
+
+    q.claimed = 1; S.gold += r.gold; S.res.copper += r.copper; S.res.food += r.food;
+
+    pushLog(S, '【每日委托】' + q.name + ' 完成：黄金 +' + r.gold + ' 铜 +' + fmt(r.copper) + ' 粮 +' + fmt(r.food), 'l-ok');
+
+    return {ok:true, gold:r.gold, copper:r.copper, food:r.food};
+
+  }
+
+
+  /* ================= v5.15 离线收益（最多累计 8 小时） =================
+
+     离线每满 1 分钟：铜 + 粮 各 (10 + 占领城池数×2)；不足 5 分钟不结算。 */
+
+  var OFFLINE_CAP = 8 * 3600 * 1000;
+
+  function applyOffline(S, nowMs){
+
+    var now = nowOf(nowMs), last = S.lastSeenAt || S.lastTick || now;
+
+    var el = Math.max(0, Math.min(OFFLINE_CAP, now - last));
+
+    S.lastSeenAt = now;
+
+    if(el < 5 * 60 * 1000) return {ok:false, ms:el};
+
+    var mine = 0;
+
+    Object.keys(S.cityState || {}).forEach(function(c){ if(S.cityState[c] && S.cityState[c].owner === S.player.nation) mine++; });
+
+    var mins = Math.floor(el / 60000), per = 10 + mine * 2;
+
+    var copper = mins * per, food = mins * per;
+
+    S.res.copper += copper; S.res.food += food;
+
+    pushLog(S, '【离线收益】离线 ' + mins + ' 分钟（上限 8 小时）：铜 +' + fmt(copper) + ' 粮 +' + fmt(food), 'l-ok');
+
+    return {ok:true, ms:el, mins:mins, copper:copper, food:food};
+
+  }
+
+  /* v5.15 周目加成：每多一周目，全军 攻/防/血 +5%（最高 +50%） */
+
+  function cycleBonus(S){ return Math.min(0.50, Math.max(0, (S.cycle || 1) - 1) * 0.05); }
 
   /* ================= v5.14 称号系统（成就称号：达成即永久生效） =================
 
@@ -1034,7 +1162,7 @@
 
     S.res.copper += info.copper; S.res.food += info.food;
 
-    cs.taxAt = nowOf(nowMs); S.taxN = (S.taxN || 0) + 1; checkTitles(S);
+    cs.taxAt = nowOf(nowMs); S.taxN = (S.taxN || 0) + 1; checkTitles(S); bumpQuest(S, 'tax', 1, nowMs);   // v5.15
 
     pushLog(S, '【征收】' + CITY_MAP[cityId].n + (info.gov ? '（城主 ' + info.gov + '）' : '（未设城主 ×0.5）') + '：铜 +' + fmt(info.copper) + ' 粮 +' + fmt(info.food), 'l-buy');
 
@@ -1144,6 +1272,7 @@
     var r = canEnhance(S, eid); if(!r.ok) return r;
     var e = equipById(S, eid);
     S.items.stone_enh -= r.cost.stone; S.res.copper -= r.cost.copper; e.enh = (e.enh || 0) + 1;
+    bumpQuest(S, 'enh', 1);   // v5.15 每日委托
     var st = equipStats(e);
     pushLog(S, '【强化】' + equipLabel(e) + ' 强化成功（武+' + st.wu + ' 智+' + st.zhi + ' 统+' + st.tong + '，−强化石×1 −铜' + fmt(r.cost.copper) + '）', 'l-ok');
     return {ok:true, enh:e.enh, stats:st};
@@ -1932,6 +2061,7 @@
     var r = canRecruit(S, unit, count);
     if(!r.ok) return r;
     S.res.copper -= r.copper; S.res.food -= r.food;
+    bumpQuest(S, 'rec', count, nowMs);   // v5.15 每日委托
     var doneAt = now + r.secs * 1000;
     S.recruitQ.push({unit: unit, count: count, startAt: now, doneAt: doneAt});
     pushLog(S, '【征兵】' + unit + ' ×' + fmt(count) + ' 开始招募（约 ' + r.secs + ' 秒后入伍，−' + fmt(r.copper) + '铜 −' + fmt(r.food) + '粮）', 'l-buy');
@@ -2353,6 +2483,7 @@
         if(rnd(S) < 0.35){ var gDrop = rollGem(S, gemLvFor(L)); dropTxt += (dropTxt ? ' ｜ ' : '') + '◆ 掉落宝石 ' + gemName(gDrop); }
         if(dropTxt) settle.push(dropTxt);
         cleared = true; S.banditKills = (S.banditKills || 0) + 1;
+        bumpQuest(S, 'kill', 1);   // v5.15 每日委托
         var nc = respawnBandit(S, idx);
         settle.push('黄巾溃散，' + banditLabel(idx) + ' 又聚起一股' + nc.lv + ' 级流寇' + (nc.loot ? '（◆携宝）' : '') + '。');
         pushLog(S, '【战利品】' + title + ' → 铜+' + fmt(spoil.copper) + ' 粮+' + fmt(spoil.food) + ' 黄金+' + fmt(spoil.gold) + ' 声望+' + fmt(spoil.rep) + (dropTxt ? (' ｜ ' + dropTxt) : ''), 'l-ok');
@@ -2366,6 +2497,7 @@
         S.items.stone_enh = (S.items.stone_enh || 0) + 2;
         S.items.stone_amp = (S.items.stone_amp || 0) + 1;
         S.bossKills = (S.bossKills || 0) + 1;
+        bumpQuest(S, 'boss', 1);   // v5.15 每日委托
         var bgem = rollGem(S, rnd(S) < 0.35 ? 5 : 4);
         settle.push('★★ 天公营溃散！缴获 【' + equipLabel(beq) + '】、装备 【' + equipLabel(beq2) + '】、宝石 ' + gemName(bgem) + '、黄金 +' + fmt(bgold) + '、强化石×2、增幅石×1（累计讨伐 ' + S.bossKills + ' 次）');
         pushLog(S, '【天公营】' + title + ' 取胜：缴获 ' + equipLabel(beq) + ' 等战利品（累计 ' + S.bossKills + ' 次）', 'l-ok');
@@ -2383,6 +2515,7 @@
         if(B.def.wall <= 0){
           captured = true; cs.owner = S.player.nation; cs.wall = 0;
           cs.gov = null; cs.taxAt = 0; S.natPts = (S.natPts || 0) + 1;   // v5.13：新占城池重置城主、国运点 +1
+          bumpQuest(S, 'siege', 1);   // v5.15 每日委托
           settle.push('◆ 国运点 +1（当前 ' + S.natPts + '）——【地图】页可点国策');
           S.ruler.rep += k.rep;
           settle.push('破城另加：声望 +' + fmt(k.rep));
@@ -2494,6 +2627,7 @@
     }
     checkAchievements(S);
     checkTitles(S);
+    S.lastSeenAt = now;   // v5.15 离线收益锚点
     return S;
   }
 
@@ -2515,10 +2649,11 @@
     var gb2 = equipGemBonus(S), sb2 = equipSetBonus(S), cb2 = codexBonus(S);   // v5.12 宝石 / 套装 / 图鉴
     var nb2 = natOf(S, 'atk') * 0.02, nd2 = natOf(S, 'def') * 0.02, nh2 = natOf(S, 'hp') * 0.02;   // v5.13 国策
     var tb2 = titleBonus(S);   // v5.14 称号
+    var cyc = cycleBonus(S);   // v5.15 周目加成
     return {
-      atk: +((t.iron || 0) * 0.04 + qb + ab.atk + gb2.atk + sb2.atk + cb2 + nb2 + tb2.atk).toFixed(4),
-      def: +((t.armor || 0) * 0.03 + qb + ab.def + gb2.def + sb2.def + cb2 + nd2 + tb2.def).toFixed(4),
-      hp:  +((t.herb || 0) * 0.05 + ab.hp + gb2.hp + sb2.hp + cb2 + nh2 + tb2.hp).toFixed(4),
+      atk: +((t.iron || 0) * 0.04 + qb + ab.atk + gb2.atk + sb2.atk + cb2 + nb2 + tb2.atk + cyc).toFixed(4),
+      def: +((t.armor || 0) * 0.03 + qb + ab.def + gb2.def + sb2.def + cb2 + nd2 + tb2.def + cyc).toFixed(4),
+      hp:  +((t.herb || 0) * 0.05 + ab.hp + gb2.hp + sb2.hp + cb2 + nh2 + tb2.hp + cyc).toFixed(4),
       arc: +((t.ballistics || 0) * 0.06).toFixed(4),
       cav: +((t.riding || 0) * 0.03).toFixed(4),
       inf: +((t.formation || 0) * 0.05).toFixed(4),
@@ -2579,6 +2714,7 @@
       CITIES.forEach(function(c){ if(!S.cityState[c.c]){ var kk = CITY_KINDS[c.k]; S.cityState[c.c] = {owner: c.nation, wall: kk.wall, wallMax: kk.wall, wallMaxBonus: +(kk.wall / 20000 * 0.01).toFixed(4), gov: null, taxAt: 0}; } });   // v5.13：旧档补齐新增城池
       S.nat = S.nat || {}; S.natPts = S.natPts || 0;   // v5.13 国策
       S.titles = S.titles || {}; S.taxN = S.taxN || 0;   // v5.14 称号
+      S.lastSeenAt = S.lastSeenAt || S.lastTick || 0;     // v5.15 离线收益
       NAT_POLICIES.forEach(function(p){ S.nat[p.id] = Math.max(0, Math.min(NAT_MAX, S.nat[p.id] || 0)); });
       Object.keys(S.cityState).forEach(function(cid){ var cst = S.cityState[cid]; if(!cst) return;
         if(cst.gov && (!genById(S, cst.gov) || govCityOf(S, cst.gov) !== cid)) cst.gov = null;
@@ -3461,11 +3597,36 @@
       St.items.guoyun = 1; var gyBefore = natPtsOf(St), og2 = useItem(St, 'guoyun');
       chk('v5.14 国运令：国运点 +2', og2.ok === true && natPtsOf(St) === gyBefore + 2);
     })();
+
+    // ================= v5.15 自检：每日委托 / 离线收益 / 周目加成 =================
+    (function(){
+      var Sq = newGame(T0 + 930000, {name:'v515', nation:'魏'});
+      var q1 = dailyQuests(Sq, T0 + 930000);
+      chk('v5.15 每日委托：每天 3 条、互不重复', q1.list.length === 3 && q1.list.map(function(x){ return x.id; }).sort().join() === q1.list.map(function(x){ return x.id; }).sort().filter(function(v, i, a){ return a.indexOf(v) === i; }).join());
+      var sameDay = dailyQuests(Sq, T0 + 930000 + 3600000);
+      chk('v5.15 同一天委托不变', sameDay.list[0].id === q1.list[0].id && sameDay.list[2].id === q1.list[2].id);
+      var qid = q1.list[0].id, need = q1.list[0].need;
+      chk('v5.15 未完成不能领', canClaimQuest(Sq, 0, T0 + 930000).ok === false && claimQuest(Sq, 0, T0 + 930000).ok === false);
+      bumpQuest(Sq, qid, need, T0 + 930000);
+      var g0 = Sq.gold, c0 = Sq.res.copper, f0 = Sq.res.food;
+      var cq = claimQuest(Sq, 0, T0 + 930000);
+      chk('v5.15 完成后可领奖（金 + 铜 + 粮）且不能重复领', cq.ok === true && Sq.gold === g0 + cq.gold && Sq.res.copper === c0 + cq.copper && Sq.res.food === f0 + cq.food && claimQuest(Sq, 0, T0 + 930000).ok === false && dailyQuests(Sq, T0 + 930000).list[0].claimed === 1);
+      var qNext = dailyQuests(Sq, T0 + 930000 + 36 * 3600 * 1000);
+      chk('v5.15 隔天委托重随（进度清零）', qNext.day !== q1.day && qNext.list.every(function(x){ return x.cur === 0 && !x.claimed; }));
+      var So = newGame(T0 + 940000, {name:'v515b', nation:'魏'});
+      So.lastSeenAt = T0 + 940000; var o1 = applyOffline(So, T0 + 940000 + 6 * 60000);
+      chk('v5.15 离线收益：6 分钟 → 铜粮到账（10+城数×2）/分', o1.ok === true && o1.mins === 6 && o1.copper > 0 && o1.food === o1.copper);
+      So.lastSeenAt = T0 + 940000; var o2 = applyOffline(So, T0 + 940000 + 60000);
+      chk('v5.15 离线不足 5 分钟不结算', o2.ok === false);
+      So.lastSeenAt = T0 + 940000; var o3 = applyOffline(So, T0 + 940000 + 24 * 3600 * 1000);
+      chk('v5.15 离线收益封顶 8 小时（480 分钟）', o3.ok === true && o3.mins === 480);
+      chk('v5.15 周目加成：第 1 周目 0、第 3 周目 +10%、封顶 +50%', cycleBonus({cycle:1}) === 0 && Math.abs(cycleBonus({cycle:3}) - 0.10) < 1e-9 && Math.abs(cycleBonus({cycle:20}) - 0.50) < 1e-9);
+    })();
     return errs;
   }
 
   window.GameEngine = {
-    VERSION: '5.14', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.15', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -3527,6 +3688,8 @@
     TACTIC_MAX: TACTIC_MAX, TACTIC_STEP: TACTIC_STEP, tacticOf: tacticOf, tacticCost: tacticCost, canRaiseTactic: canRaiseTactic, raiseTactic: raiseTactic,
     SIEGE_MAX: SIEGE_MAX, SIEGE_WALL_STEP: SIEGE_WALL_STEP, SIEGE_DEF_STEP: SIEGE_DEF_STEP, siegeLvOf: siegeLvOf, siegeCost: siegeCost, siegeWallCut: siegeWallCut, canUpSiege: canUpSiege, upSiege: upSiege,
     codexFamousN: codexFamousN, codexBonus: codexBonus, codexEquipN: codexEquipN,
+    QUEST_POOL: QUEST_POOL, questDef: questDef, dailyQuests: dailyQuests, bumpQuest: bumpQuest, canClaimQuest: canClaimQuest, claimQuest: claimQuest,
+    OFFLINE_CAP: OFFLINE_CAP, applyOffline: applyOffline, cycleBonus: cycleBonus,
     TITLES: TITLES, titleOf: titleOf, checkTitles: checkTitles, titleBonus: titleBonus, titleList: titleList, shopOrder: shopOrder, SHOP_HIDE: SHOP_HIDE,
     NAT_POLICIES: NAT_POLICIES, NAT_MAX: NAT_MAX, natPolicy: natPolicy, natOf: natOf, natPtsOf: natPtsOf, canUpNat: canUpNat, upNat: upNat,
     TAX_CD: TAX_CD, CITY_TAX: CITY_TAX, cityTaxBase: cityTaxBase, govOf: govOf, govCityOf: govCityOf, taxYield: taxYield, taxInfo: taxInfo,
