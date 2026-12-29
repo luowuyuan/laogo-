@@ -2483,6 +2483,8 @@
       ARM_ORDER.forEach(function(a){ S.tactic[a] = Math.max(0, Math.min(TACTIC_MAX, S.tactic[a] || 0)); });
       S.siegeLv = Math.max(0, Math.min(SIEGE_MAX, S.siegeLv || 0));
       S.equipDex = S.equipDex || {};
+      S.cityState = S.cityState || {};
+      CITIES.forEach(function(c){ if(!S.cityState[c.c]){ var kk = CITY_KINDS[c.k]; S.cityState[c.c] = {owner: c.nation, wall: kk.wall, wallMax: kk.wall, wallMaxBonus: +(kk.wall / 20000 * 0.01).toFixed(4), gov: null, taxAt: 0}; } });   // v5.13：旧档补齐新增城池
       S.nat = S.nat || {}; S.natPts = S.natPts || 0;   // v5.13 国策
       NAT_POLICIES.forEach(function(p){ S.nat[p.id] = Math.max(0, Math.min(NAT_MAX, S.nat[p.id] || 0)); });
       Object.keys(S.cityState).forEach(function(cid){ var cst = S.cityState[cid]; if(!cst) return;
