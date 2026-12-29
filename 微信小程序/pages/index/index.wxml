@@ -457,13 +457,36 @@
               <view class="b">{{map.city.detail.title}}</view>
               <view class="small">{{map.city.detail.gar}}</view>
               <view class="small">驻将：{{map.city.detail.mg}}</view>
+              <block wx:if="{{map.city.detail.mine}}">
+                <view class="small">{{map.city.detail.govText}}</view>
+                <view class="small">{{map.city.detail.taxText}}</view>
+                <view class="ops">
+                  <text class="tag ok">我军城池</text>
+                  <view class="btn sm {{map.city.detail.taxReady ? 'acc' : 'dis'}}" data-act="tax" data-v="{{map.city.detail.c}}" bindtap="onTap">征收</view>
+                  <view wx:if="{{map.city.detail.hasGov}}" class="btn sm" data-act="ungov" data-v="{{map.city.detail.c}}" bindtap="onTap">撤城主</view>
+                </view>
+                <view wx:if="{{map.city.detail.govOpts.length}}" class="ops">
+                  <view wx:for="{{map.city.detail.govOpts}}" wx:key="id" class="btn sm" data-act="gov" data-v="{{map.city.detail.c}}" data-g="{{item.id}}" bindtap="onTap">委任 {{item.name}}</view>
+                </view>
+              </block>
               <view class="ops">
-                <text wx:if="{{map.city.detail.mine}}" class="tag ok">我军城池</text>
+                <text wx:if="{{!map.city.detail.mine}}" class="tag">敌城</text>
                 <view wx:else class="btn acc" data-act="expsiege" data-v="{{map.city.detail.c}}" bindtap="onTap">出征攻城 · {{map.city.detail.n}}</view>
               </view>
             </view>
           </block>
           <!-- 成就 -->
+          <view class="h3">国策（国运点 {{map.nat.pts}}）</view>
+          <view class="small">{{map.nat.hint}}</view>
+          <view wx:for="{{map.nat.list}}" wx:key="id" class="rowline">
+            <view class="grow">
+              <view><text class="nm">{{item.name}}</text> <text class="tag">Lv{{item.lv}}/{{item.max}}</text></view>
+              <view class="small">{{item.desc}}</view>
+              <view wx:if="{{!item.can && !item.maxed}}" class="small">{{item.reason}}</view>
+            </view>
+            <view wx:if="{{item.maxed}}" class="tag">满级</view>
+            <view wx:else class="btn sm {{item.can ? 'acc' : 'dis'}}" data-act="nat" data-v="{{item.id}}" bindtap="onTap">点策</view>
+          </view>
           <view class="h3">图鉴与收集</view>
           <view class="small">{{map.codex.txt}}</view>
           <view class="h3">成就 {{map.ach.doneN}} / {{map.ach.total}}</view>

@@ -84,7 +84,7 @@
   var ITEM_ORDER = ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','jiangyin','chest_bronze','chest_silver','chest_gold','stone_enh','stone_amp'];
   var LOOT_POOL = ['pojun','bingshu','jingyan','xisui','xianling','gaoxian','chest_bronze','stone_enh'];
 
-  /* ================= 世界：国度 / 城池（7 国 × 45 城 + 黄巾 15 城 = 330 城） ================= */
+  /* ================= 世界：国度 / 城池（v5.13：7 国 × 60 城 + 黄巾 20 城 = 440 城） ================= */
   var PLAYABLE_NATIONS = ['汉','蜀汉','吴','魏','燕','赵','齐'];
   var NATIONS = {
     '汉':  {name:'汉',    color:'#8a6a1f', full:'大汉朝廷', capitalName:'洛阳'},
@@ -105,13 +105,13 @@
   };
   // 每国 45 城（下标 0 都城；1–4 州城；5–14 郡城；15–34 县城；35–44 小城）
   var CITY_NAMES = {
-    '汉': ['洛阳','长安','弘农','河内','河东','平阳','太原','上党','西河','雁门','云中','五原','朔方','上郡','北地','安定','天水','陇西','武都','金城','西平','武威','张掖','酒泉','敦煌','居延','冯翊','扶风','京兆','新丰','蓝田','华阴','蒲坂','安邑','临汾','绛邑','闻喜','高都','长子','屯留','壶关','晋阳','离石','平周','休屠'],
-    '蜀汉':['成都','汉中','梓潼','江州','南郑','褒中','成固','沔阳','白水','葭萌','剑阁','阴平','汶山','雒县','绵竹','什邡','涪县','郫县','临邛','严道','广都','新都','宕渠','宣汉','汉昌','阆中','安汉','枳县','临江','永安','涪陵','垫江','乐城','南广','朱提','堂琅','汉阳','邛都','会无','姑复','叶榆','不韦','牂牁','且兰','夜郎'],
-    '魏':  ['许昌','陈留','颍川','汝南','宛','谯郡','梁国','陈国','沛国','阳翟','襄城','昆阳','定陵','鄢陵','扶沟','阳夏','柘城','宁陵','睢阳','虞城','下邑','苦县','城父','山桑','蒙县','考城','东昏','平舆','新蔡','定颍','上蔡','新息','召陵','征羌','南顿','长平','西华','扶乐','鄄城','濮阳','范县','东阿','谷城','临邑','卢县'],
-    '吴':  ['建业','吴郡','会稽','柴桑','豫章','庐江','吴县','嘉兴','海盐','余杭','钱塘','富春','山阴','余姚','上虞','句章','鄞县','章安','永宁','松阳','建安','南平','侯官','丹徒','曲阿','毗陵','无锡','阳羡','江乘','秣陵','湖熟','句容','于潜','故鄣','乌程','长城','安吉','原乡','鄱阳','庐陵','皖城','居巢','芜湖','宣城','泾县'],
-    '燕':  ['蓟','涿郡','范阳','良乡','固安','安次','泉州','雍奴','渔阳','潞县','广阳','昌平','军都','密云','狐奴','无终','徐无','俊靡','土垠','右北平','令支','肥如','阳乐','白狼','柳城','昌黎','辽东','襄平','辽阳','辽队','新昌','安市','平郭','汶县','房县','沓氏','乐浪','带方','玄菟','高显','望平','候城','上谷','沮阳','涿鹿'],
-    '赵':  ['邺','南皮','渤海','信都','常山','真定','中山','卢奴','安喜','巨鹿','瘿陶','杨氏','下曲阳','广平','斥丘','阳平','馆陶','邯郸','易阳','清河','甘陵','贝丘','东武城','灵县','平原','高唐','乐陵','厌次','河间','乐成','弓高','武垣','中水','成平','博陵','安平','南和','任县','曲周','曲梁','肥乡','涉县','武安','魏县','元城'],
-    '齐':  ['临淄','北海','下邳','彭城','琅琊','剧县','平寿','营陵','都昌','安丘','淳于','高密','即墨','不其','胶东','莒县','东莞','诸县','姑幕','东武','平昌','广固','济南','东平陵','历城','著县','菅县','梁邹','东朝阳','乐安','博昌','高苑','千乘','利县','蓼城','般阳','广饶','临朐','朱虚','昌安','东莱','掖县','黄县','曲成','牟平'],
+    '汉': ['洛阳','长安','弘农','河内','河东','平阳','太原','上党','西河','雁门','云中','五原','朔方','上郡','北地','安定','天水','陇西','武都','金城','西平','武威','张掖','酒泉','敦煌','居延','冯翊','扶风','京兆','新丰','蓝田','华阴','蒲坂','安邑','临汾','绛邑','闻喜','高都','长子','屯留','壶关','晋阳','离石','平周','休屠','武功','郿县','陈仓','汧县','临泾','朝那','乌氏','泾阳','阴盘','漆县','栒邑','鄜县','高陵','云阳','怀德'],
+    '蜀汉':['成都','汉中','梓潼','江州','南郑','褒中','成固','沔阳','白水','葭萌','剑阁','阴平','汶山','雒县','绵竹','什邡','涪县','郫县','临邛','严道','广都','新都','宕渠','宣汉','汉昌','阆中','安汉','枳县','临江','永安','涪陵','垫江','乐城','南广','朱提','堂琅','汉阳','邛都','会无','姑复','叶榆','不韦','牂牁','且兰','夜郎','汉嘉','江原','繁县','新繁','广柔','蚕陵','平康','安乡','晋寿','白帝','巫县','朐忍','汉丰','羊渠','南浦'],
+    '魏':  ['许昌','陈留','颍川','汝南','宛','谯郡','梁国','陈国','沛国','阳翟','襄城','昆阳','定陵','鄢陵','扶沟','阳夏','柘城','宁陵','睢阳','虞城','下邑','苦县','城父','山桑','蒙县','考城','东昏','平舆','新蔡','定颍','上蔡','新息','召陵','征羌','南顿','长平','西华','扶乐','鄄城','濮阳','范县','东阿','谷城','临邑','卢县','颍阴','长社','新郑','苑陵','中牟','阳武','封丘','酸枣','长垣','山阳','任城','东平','济北','泰山','武原'],
+    '吴':  ['建业','吴郡','会稽','柴桑','豫章','庐江','吴县','嘉兴','海盐','余杭','钱塘','富春','山阴','余姚','上虞','句章','鄞县','章安','永宁','松阳','建安','南平','侯官','丹徒','曲阿','毗陵','无锡','阳羡','江乘','秣陵','湖熟','句容','于潜','故鄣','乌程','长城','安吉','原乡','鄱阳','庐陵','皖城','居巢','芜湖','宣城','泾县','丹阳','石城','临城','宁国','怀安','黟县','歙县','始新','新定','寿昌','桐庐','建德','吴兴','临水','安吴'],
+    '燕':  ['蓟','涿郡','范阳','良乡','固安','安次','泉州','雍奴','渔阳','潞县','广阳','昌平','军都','密云','狐奴','无终','徐无','俊靡','土垠','右北平','令支','肥如','阳乐','白狼','柳城','昌黎','辽东','襄平','辽阳','辽队','新昌','安市','平郭','汶县','房县','沓氏','乐浪','带方','玄菟','高显','望平','候城','上谷','沮阳','涿鹿','涿县','方城','临渝','海阳','迁民','徒河','无虑','险渎','居就','辽西','绥中','兴城','汤池','安昌','广宁'],
+    '赵':  ['邺','南皮','渤海','信都','常山','真定','中山','卢奴','安喜','巨鹿','瘿陶','杨氏','下曲阳','广平','斥丘','阳平','馆陶','邯郸','易阳','清河','甘陵','贝丘','东武城','灵县','平原','高唐','乐陵','厌次','河间','乐成','弓高','武垣','中水','成平','博陵','安平','南和','任县','曲周','曲梁','肥乡','涉县','武安','魏县','元城','斥漳','曲安','平恩','清渊','繁阳','内黄','顿丘','观城','卫县','修武','温县','轵县','沁水','端氏','泫氏'],
+    '齐':  ['临淄','北海','下邳','彭城','琅琊','剧县','平寿','营陵','都昌','安丘','淳于','高密','即墨','不其','胶东','莒县','东莞','诸县','姑幕','东武','平昌','广固','济南','东平陵','历城','著县','菅县','梁邹','东朝阳','乐安','博昌','高苑','千乘','利县','蓼城','般阳','广饶','临朐','朱虚','昌安','东莱','掖县','黄县','曲成','牟平','蒙阴','沂水','盖县','莱芜','牟县','平度','长广','挺县','观阳','昌阳','奉高','博县','梁父','嬴县','平陆'],
     '黄巾':['广宗','黑山营','白波谷','葛陂营','波才营','曼成营','赵弘营','韩忠营','程远志营','邓茂营','管亥营','刘辟营','龚都营','裴元绍营','周仓营','张牛角营','卜己营','于毒营','眭固营','白绕营']
   };
   var NATION_PREFIX = {'汉':'han','蜀汉':'shu','吴':'wu','魏':'wei','燕':'yan','赵':'zhao','齐':'qi','黄巾':'hj'};
@@ -256,7 +256,7 @@
     var cityState = {};
     CITIES.forEach(function(c){
       var k = CITY_KINDS[c.k];
-      cityState[c.c] = {owner: c.nation, wall: k.wall, wallMax: k.wall, wallMaxBonus: +(k.wall / 20000 * 0.01).toFixed(4)};
+      cityState[c.c] = {owner: c.nation, wall: k.wall, wallMax: k.wall, wallMaxBonus: +(k.wall / 20000 * 0.01).toFixed(4), gov: null, taxAt: 0};
     });
     var S = {
       ver: 3, rngSeed: 20261226, lastTick: now, home: home,
@@ -275,7 +275,7 @@
       famousTaken: {}, famousPending: [],
       expeditions: [], battleQueue: [], lastOutcome: null, logs: [],
       tab: 'fief', expTab: 'bandit', cityPage: 0, resPage: 0, sel: 0, mapSel: home, mapPage: 0, mapNation: nation, cityNation: null,
-      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null, gems: {}, tactic: {inf:0, arc:0, cav:0, cha:0}, siegeLv: 0, equipDex: {},
+      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null, gems: {}, tactic: {inf:0, arc:0, cav:0, cha:0}, siegeLv: 0, equipDex: {}, nat: {}, natPts: 0,
       tavern: {list: [], cdUntil: 0},
       cycle: 1, emperor: {won: false, at: 0, cycle: 1}, stats: {wins: 0, losses: 0}
     };
@@ -793,6 +793,173 @@
 
 
 
+  /* ================= v5.13 国策（国家科技） =================
+
+     攻破城池 +1 国运点，点国策（6 项，各 10 级）：军功 / 坚城 / 休养（全军攻防血 +2%/级）、轻徭（铜粮战利品 +5%/级）、
+
+     贡金（黄金战利品 +5%/级）、屯田兵役（征兵耗时 −3%/级）。 */
+
+  var NAT_POLICIES = [
+
+    {id:'atk',  name:'军功爵制', desc:'全军士兵攻击 +2%/级'},
+
+    {id:'def',  name:'坚城固守', desc:'全军士兵防御 +2%/级'},
+
+    {id:'hp',   name:'休养生息', desc:'全军士兵生命 +2%/级'},
+
+    {id:'tax',  name:'轻徭薄赋', desc:'铜粮战利品 +5%/级'},
+
+    {id:'gold', name:'四方贡金', desc:'黄金战利品 +5%/级'},
+
+    {id:'rec',  name:'屯田兵役', desc:'征兵耗时 −3%/级'}
+
+  ];
+
+  var NAT_MAX = 10;
+
+  function natPolicy(id){ for(var i = 0; i < NAT_POLICIES.length; i++) if(NAT_POLICIES[i].id === id) return NAT_POLICIES[i]; return null; }
+
+  function natOf(S, id){ return Math.max(0, Math.min(NAT_MAX, ((S.nat || {})[id]) || 0)); }
+
+  function natPtsOf(S){ return S.natPts || 0; }
+
+  function canUpNat(S, id){
+
+    var p = natPolicy(id); if(!p) return {ok:false, reason:'无此国策'};
+
+    if(natOf(S, id) >= NAT_MAX) return {ok:false, reason:'已满级（' + NAT_MAX + ' 级）'};
+
+    if(natPtsOf(S) < 1) return {ok:false, reason:'国运点不足（攻破城池 +1）'};
+
+    return {ok:true, lv: natOf(S, id) + 1};
+
+  }
+
+  function upNat(S, id){
+
+    var r = canUpNat(S, id); if(!r.ok) return r;
+
+    S.nat = S.nat || {}; S.nat[id] = (S.nat[id] || 0) + 1; S.natPts = natPtsOf(S) - 1;
+
+    pushLog(S, '【国策】' + natPolicy(id).name + ' → ' + S.nat[id] + ' 级（' + natPolicy(id).desc + '）', 'l-tech');
+
+    return {ok:true, lv:S.nat[id], left:natPtsOf(S)};
+
+  }
+
+
+  /* ================= v5.13 城主征收 =================
+
+     己方城池可委任城主（空闲武将）；城主每 30 分钟可【征收】一次铜粮：
+
+     基数按城类（小城 300 / 县城 500 / 郡城 900 / 州城 1,600 / 都城 3,000 铜，粮为一半），
+
+     无城主 ×0.5，有城主 ×(1 + 城主等级×1%)。 */
+
+  var TAX_CD = 30 * 60 * 1000;
+
+  var CITY_TAX = {
+
+    '小城': {copper:300,  food:150},
+
+    '县城': {copper:500,  food:250},
+
+    '郡城': {copper:900,  food:450},
+
+    '州城': {copper:1600, food:800},
+
+    '都城': {copper:3000, food:1500}
+
+  };
+
+  function cityTaxBase(cityId){ var c = CITY_MAP[cityId]; return CITY_TAX[c ? c.k : '小城'] || CITY_TAX['小城']; }
+
+  function govOf(S, cityId){ var cs = (S.cityState || {})[cityId]; return cs && cs.gov ? genById(S, cs.gov) : null; }
+
+  function govCityOf(S, gid){ var m = S.cityState || {}; for(var k in m) if(m[k] && m[k].gov === gid) return k; return null; }
+
+  function taxYield(S, cityId){
+
+    var base = cityTaxBase(cityId), g = govOf(S, cityId);
+
+    var mult = g ? (1 + 0.01 * (g.lv || 1)) : 0.5;
+
+    return {copper: Math.round(base.copper * mult), food: Math.round(base.food * mult), mult: mult, gov: g};
+
+  }
+
+  function taxInfo(S, cityId, nowMs){
+
+    var cs = (S.cityState || {})[cityId]; if(!cs) return null;
+
+    var now = nowOf(nowMs), y = taxYield(S, cityId), next = cs.taxAt ? (cs.taxAt + TAX_CD) : 0;
+
+    return {ready: now >= next, left: Math.max(0, next - now), copper: y.copper, food: y.food, mult: y.mult,
+
+      gov: y.gov ? (y.gov.name + ' Lv' + y.gov.lv) : '', govId: cs.gov || null};
+
+  }
+
+  function canAppointGov(S, cityId, gid){
+
+    if(!isMine(S, cityId)) return {ok:false, reason:'只能委任己方城池' };
+
+    var g = genById(S, gid); if(!g) return {ok:false, reason:'无此武将'};
+
+    if(g.state === 'march') return {ok:false, reason:genTagText(g) + ' 出征中'};
+
+    var other = govCityOf(S, gid);
+
+    if(other && other !== cityId) return {ok:false, reason:genTagText(g) + ' 已在 ' + CITY_MAP[other].n + ' 任城主'};
+
+    return {ok:true};
+
+  }
+
+  function appointGov(S, cityId, gid){
+
+    var r = canAppointGov(S, cityId, gid); if(!r.ok) return r;
+
+    S.cityState[cityId].gov = gid;
+
+    var g = genById(S, gid);
+
+    pushLog(S, '【城主】' + CITY_MAP[cityId].n + ' 委任 ' + genTagText(g) + ' 为城主（征收 ×' + (1 + 0.01 * (g.lv || 1)).toFixed(2) + '）', 'l-sys');
+
+    return {ok:true};
+
+  }
+
+  function unappointGov(S, cityId){
+
+    var cs = (S.cityState || {})[cityId]; if(!cs || !cs.gov) return {ok:false, reason:'该城未设城主'};
+
+    cs.gov = null;
+
+    return {ok:true};
+
+  }
+
+  function collectTax(S, cityId, nowMs){
+
+    var info = taxInfo(S, cityId, nowMs); if(!info) return {ok:false, reason:'无此城'};
+
+    if(!isMine(S, cityId)) return {ok:false, reason:'不是我军城池'};
+
+    if(!info.ready) return {ok:false, reason:'征收冷却中（余 ' + Math.ceil(info.left / 60000) + ' 分）'};
+
+    var cs = S.cityState[cityId];
+
+    S.res.copper += info.copper; S.res.food += info.food;
+
+    cs.taxAt = nowOf(nowMs);
+
+    pushLog(S, '【征收】' + CITY_MAP[cityId].n + (info.gov ? '（城主 ' + info.gov + '）' : '（未设城主 ×0.5）') + '：铜 +' + fmt(info.copper) + ' 粮 +' + fmt(info.food), 'l-buy');
+
+    return {ok:true, copper:info.copper, food:info.food};
+
+  }
+
   /* ================= v5.12 图鉴：名将收集加成 + 装备品质图鉴 =================
 
      每收集 10 名名将 → 全军 攻/防/血 各 +1%（最多 +10%）；装备 6 色品质首见记入图鉴。 */
@@ -1039,7 +1206,7 @@
   function startNewCycle(S){
     if(!canNewCycle(S)) return {ok:false, reason:'尚未称帝（需先攻下其余 7 国与黄巾的都城）'};
     S.cycle = (S.cycle || 1) + 1;
-    CITIES.forEach(function(c){ var k = CITY_KINDS[c.k]; S.cityState[c.c] = {owner: c.nation, wall: k.wall, wallMax: k.wall, wallMaxBonus: +(k.wall / 20000 * 0.01).toFixed(4)}; });
+    CITIES.forEach(function(c){ var k = CITY_KINDS[c.k]; S.cityState[c.c] = {owner: c.nation, wall: k.wall, wallMax: k.wall, wallMaxBonus: +(k.wall / 20000 * 0.01).toFixed(4), gov: null, taxAt: 0}; });
     S.emperor = { won: false, at: 0, cycle: S.cycle };
     S.home = cityIdOf(S.player.nation, 0);
     pushLog(S, '【新朝】第 ' + S.cycle + ' 周目开启：天下城池重归各国，武将 / 装备 / 资源保留。', 'l-ok');
@@ -1655,6 +1822,7 @@
 
   /* ================= 征兵（v5.11 恢复排队招兵：每 10 兵 1 秒、至少 10 秒；队列最多 8 批，可取消全额返还） ================= */
   function recruitSecs(count){ return Math.max(10, Math.ceil((count || 0) / 10)); }
+  function recruitSecsOf(S, count){ return Math.max(5, Math.ceil(recruitSecs(count) * (1 - natOf(S, 'rec') * 0.03))); }   // v5.13 国策：屯田兵役
   function canRecruit(S, unit, count){
     if(!UNITS[unit]) return {ok:false, code:'none', reason:'未知兵种'};
     count = Math.floor(count);
@@ -1665,7 +1833,7 @@
     var cost = unitCost(S, unit), tc = cost.copper * count, tf = cost.food * count;
     if(S.res.copper < tc) return {ok:false, code:'copper', reason:'铜钱不足（需 ' + fmt(tc) + '）'};
     if(S.res.food < tf) return {ok:false, code:'food', reason:'粮食不足（需 ' + fmt(tf) + '）'};
-    return {ok:true, copper:tc, food:tf, secs: recruitSecs(count), barrackLv:bl};
+    return {ok:true, copper:tc, food:tf, secs: recruitSecsOf(S, count), barrackLv:bl};
   }
   function startRecruit(S, unit, count, nowMs){
     var now = nowOf(nowMs);
@@ -2029,8 +2197,10 @@
     return {score: s, copper: Math.round(s * LOOT_STD.copper), food: Math.round(s * LOOT_STD.food), rep: Math.round(s * LOOT_STD.rep), gold: Math.max(1, Math.round(s * LOOT_STD.gold))};
   }
   function applySpoils(S, L){
-    S.res.copper += L.copper; S.res.food += L.food; S.ruler.rep += L.rep; S.gold += L.gold;
-    return '战利品（歼敌战力 ' + fmt(L.score) + '）：铜 +' + fmt(L.copper) + ' ｜ 粮 +' + fmt(L.food) + ' ｜ 黄金 +' + fmt(L.gold) + ' ｜ 声望 +' + fmt(L.rep);
+    var tx = +(1 + natOf(S, 'tax') * 0.05).toFixed(4), gx = +(1 + natOf(S, 'gold') * 0.05).toFixed(4);   // v5.13 国策：轻徭 / 贡金
+    var cL = Math.round(L.copper * tx), fL = Math.round(L.food * tx), gL = Math.round(L.gold * gx);
+    S.res.copper += cL; S.res.food += fL; S.ruler.rep += L.rep; S.gold += gL;
+    return '战利品（歼敌战力 ' + fmt(L.score) + '）：铜 +' + fmt(cL) + ' ｜ 粮 +' + fmt(fL) + ' ｜ 黄金 +' + fmt(gL) + ' ｜ 声望 +' + fmt(L.rep) + ((tx > 1 || gx > 1) ? ('（国策加成：铜粮 ×' + tx + '、黄金 ×' + gx + '）') : '');
   }
 
   // v5.7：战斗经验只认「等效等级」：黄巾 = 其等级；资源点 = 等级×3；城 = 城类 glv（小城10 / 县城15 / 郡城20 / 州城25 / 都城30）
@@ -2121,6 +2291,8 @@
         var city = CITY_MAP[cityId], k = CITY_KINDS[city.k], cs = S.cityState[cityId];
         if(B.def.wall <= 0){
           captured = true; cs.owner = S.player.nation; cs.wall = 0;
+          cs.gov = null; cs.taxAt = 0; S.natPts = (S.natPts || 0) + 1;   // v5.13：新占城池重置城主、国运点 +1
+          settle.push('◆ 国运点 +1（当前 ' + S.natPts + '）——【地图】页可点国策');
           S.ruler.rep += k.rep;
           settle.push('破城另加：声望 +' + fmt(k.rep));
           settle.push('★ 城门告破 —— ' + city.n + ' 已归我军！');
@@ -2249,10 +2421,11 @@
     ARM_ORDER.forEach(function(a){ arm[ARM_UNIT_TYPE[a]] = +(barrackEnhBonus(S, a) + tacticOf(S, a) * TACTIC_STEP).toFixed(4); });
     var ab = equipAffixBonus(S);   // v5.10 装备词条（穿戴着才生效）
     var gb2 = equipGemBonus(S), sb2 = equipSetBonus(S), cb2 = codexBonus(S);   // v5.12 宝石 / 套装 / 图鉴
+    var nb2 = natOf(S, 'atk') * 0.02, nd2 = natOf(S, 'def') * 0.02, nh2 = natOf(S, 'hp') * 0.02;   // v5.13 国策
     return {
-      atk: +((t.iron || 0) * 0.04 + qb + ab.atk + gb2.atk + sb2.atk + cb2).toFixed(4),
-      def: +((t.armor || 0) * 0.03 + qb + ab.def + gb2.def + sb2.def + cb2).toFixed(4),
-      hp:  +((t.herb || 0) * 0.05 + ab.hp + gb2.hp + sb2.hp + cb2).toFixed(4),
+      atk: +((t.iron || 0) * 0.04 + qb + ab.atk + gb2.atk + sb2.atk + cb2 + nb2).toFixed(4),
+      def: +((t.armor || 0) * 0.03 + qb + ab.def + gb2.def + sb2.def + cb2 + nd2).toFixed(4),
+      hp:  +((t.herb || 0) * 0.05 + ab.hp + gb2.hp + sb2.hp + cb2 + nh2).toFixed(4),
       arc: +((t.ballistics || 0) * 0.06).toFixed(4),
       cav: +((t.riding || 0) * 0.03).toFixed(4),
       inf: +((t.formation || 0) * 0.05).toFixed(4),
@@ -2309,6 +2482,11 @@
       ARM_ORDER.forEach(function(a){ S.tactic[a] = Math.max(0, Math.min(TACTIC_MAX, S.tactic[a] || 0)); });
       S.siegeLv = Math.max(0, Math.min(SIEGE_MAX, S.siegeLv || 0));
       S.equipDex = S.equipDex || {};
+      S.nat = S.nat || {}; S.natPts = S.natPts || 0;   // v5.13 国策
+      NAT_POLICIES.forEach(function(p){ S.nat[p.id] = Math.max(0, Math.min(NAT_MAX, S.nat[p.id] || 0)); });
+      Object.keys(S.cityState).forEach(function(cid){ var cst = S.cityState[cid]; if(!cst) return;
+        if(cst.gov && (!genById(S, cst.gov) || govCityOf(S, cst.gov) !== cid)) cst.gov = null;
+        if(!(cst.taxAt >= 0)) cst.taxAt = 0; });
       S.generals = S.generals || [];
       S.equips = S.equips || []; S.equipSeq = S.equipSeq || (S.equips.length + 1); S.bagSel = S.bagSel || null;
       // v5.4 装备迁移：去掉宝物部位；旧装备（固定 bwu…）→ 新 {lv, q, slot, name}；穿戴中/背包选中的失效装备一并清掉
@@ -2405,8 +2583,8 @@
     // —— 世界数据 ——
     chk('7 国 + 黄巾 = 8 势力', PLAYABLE_NATIONS.length === 7 && Object.keys(NATIONS).length === 8 && PLAYABLE_NATIONS.every(function(n){ return NATIONS[n]; }));
     var n7 = PLAYABLE_NATIONS.reduce(function(s, n){ return s + citiesOfNation(n).length; }, 0);
-    chk('7 国合计 315（三百多）城', n7 === 315 && n7 >= 300);
-    chk('全国 335 城 = 315 + 黄巾 20', CITIES.length === 335 && citiesOfNation('黄巾').length === 20);
+    chk('7 国合计 420（三百多）城', n7 === 420 && n7 >= 300);
+    chk('全国 440 城 = 420 + 黄巾 20（v5.13 每国 45 → 60）', CITIES.length === 440 && citiesOfNation('黄巾').length === 20 && PLAYABLE_NATIONS.every(function(n){ return citiesOfNation(n).length === 60; }));
     (function(){
       var seen = {}, dup = 0; CITIES.forEach(function(c){ if(seen[c.n]) dup++; seen[c.n] = 1; });
       chk('城名无重复', dup === 0);
@@ -3138,11 +3316,41 @@
       Sg.famousTaken = {}; for(var fj = 0; fj < 130; fj++) Sg.famousTaken['g' + fj] = 1;
       chk('v5.12 图鉴加成封顶 +10%', Math.abs(codexBonus(Sg) - 0.10) < 1e-9);
     })();
+
+    // ================= v5.13 自检：城池扩容 / 国策 / 城主征收 =================
+    (function(){
+      chk('v5.13 城池扩容：每国 60 城（共 440）', PLAYABLE_NATIONS.every(function(n){ return citiesOfNation(n).length === 60; }) && CITIES.length === 440);
+      var Sn = newGame(T0 + 910000, {name:'v513', nation:'魏'});
+      var cidN = cityIdOf('魏', 3), baseTax = CITY_TAX['州城'];
+      var tx0 = taxInfo(Sn, cidN, T0 + 910000);
+      chk('v5.13 城主征收：新占城池可立即征收，未设城主 ×0.5（州城 1,600 铜 → 800）', tx0.ready === true && tx0.copper === Math.round(baseTax.copper * 0.5) && tx0.food === Math.round(baseTax.food * 0.5));
+      var rc0 = collectTax(Sn, cidN, T0 + 910001);
+      chk('v5.13 征收后进入 30 分钟冷却', rc0.ok === true && rc0.copper === 800 && collectTax(Sn, cidN, T0 + 910002).ok === false && taxInfo(Sn, cidN, T0 + 910002).ready === false);
+      var gn = Sn.generals[0];
+      var ap = appointGov(Sn, cidN, gn.id);
+      var tx1 = taxInfo(Sn, cidN, T0 + 910000 + TAX_CD + 1);
+      chk('v5.13 委任城主：征收 ×(1+城主等级×1%)、冷却后可再征', ap.ok === true && govOf(Sn, cidN) && Math.abs(tx1.mult - (1 + 0.01 * gn.lv)) < 1e-9 && tx1.ready === true && tx1.copper > 800);
+      var rc1 = collectTax(Sn, cidN, T0 + 910000 + TAX_CD + 2);
+      chk('v5.13 有城主征收全额到账', rc1.ok === true && rc1.copper === tx1.copper && rc1.food === tx1.food);
+      var other = cityIdOf('魏', 4);
+      chk('v5.13 一名武将只能任一城城主', canAppointGov(Sn, other, gn.id).ok === false && canAppointGov(Sn, cityIdOf('吴', 1), gn.id).ok === false);
+      Sn.natPts = 2;
+      chk('v5.13 国策：军功爵制 Lv1（全军攻 +2%）、点数 −1', upNat(Sn, 'atk').ok === true && natOf(Sn, 'atk') === 1 && natPtsOf(Sn) === 1);
+      var atkNat = engineTech(Sn).atk;
+      chk('v5.13 国策攻入 engineTech（Lv1 = +0.02）', Math.abs(atkNat - 0.02) < 1e-9);
+      Sn.natPts = 0;
+      chk('v5.13 无国运点不能点国策', canUpNat(Sn, 'def').ok === false);
+      Sn.nat = {atk:0,def:0,hp:0,tax:10,gold:10,rec:0}; Sn.natPts = 30;
+      var spo = applySpoils(Sn, {copper: 1000, food: 1000, gold: 100, rep: 10, score: 1});
+      chk('v5.13 国策轻徭/贡金：战利品铜粮 ×1.5、黄金 ×1.5', spo.indexOf('轻徭') >= 0 || spo.indexOf('×1.5') >= 0);
+      Sn.nat.rec = 10;
+      chk('v5.13 国策屯田兵役：征兵 100（原 10 秒）→ 7 秒', recruitSecsOf(Sn, 100) === 7);
+    })();
     return errs;
   }
 
   module.exports = {
-    VERSION: '5.12', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.13', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -3204,6 +3412,9 @@
     TACTIC_MAX: TACTIC_MAX, TACTIC_STEP: TACTIC_STEP, tacticOf: tacticOf, tacticCost: tacticCost, canRaiseTactic: canRaiseTactic, raiseTactic: raiseTactic,
     SIEGE_MAX: SIEGE_MAX, SIEGE_WALL_STEP: SIEGE_WALL_STEP, SIEGE_DEF_STEP: SIEGE_DEF_STEP, siegeLvOf: siegeLvOf, siegeCost: siegeCost, siegeWallCut: siegeWallCut, canUpSiege: canUpSiege, upSiege: upSiege,
     codexFamousN: codexFamousN, codexBonus: codexBonus, codexEquipN: codexEquipN,
+    NAT_POLICIES: NAT_POLICIES, NAT_MAX: NAT_MAX, natPolicy: natPolicy, natOf: natOf, natPtsOf: natPtsOf, canUpNat: canUpNat, upNat: upNat,
+    TAX_CD: TAX_CD, CITY_TAX: CITY_TAX, cityTaxBase: cityTaxBase, govOf: govOf, govCityOf: govCityOf, taxYield: taxYield, taxInfo: taxInfo,
+    canAppointGov: canAppointGov, appointGov: appointGov, unappointGov: unappointGov, collectTax: collectTax, recruitSecsOf: recruitSecsOf,
     equipItem: equipItem, unequipItem: unequipItem, canEquipItem: canEquipItem,enhanceEquip: enhanceEquip, canEnhance: canEnhance, amplifyEquip: amplifyEquip, canAmplify: canAmplify,
     enhCost: enhCost, ampCost: ampCost, ampReqEnh: ampReqEnh, openChest: openChest, applyFiefJob: applyFiefJob,
     CHANGE_NATION_GOLD: CHANGE_NATION_GOLD, canChangeNation: canChangeNation, changeNation: changeNation,

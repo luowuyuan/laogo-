@@ -13,7 +13,7 @@ const E = require(path.join(root, 'lib/dwsg-engine.js'));
 const errs = E.selfTest();
 console.log('GameEngine.selfTest =>', errs.length ? ('FAIL: ' + errs.join(' / ')) : 'OK');
 if(errs.length) process.exit(1);
-expect('335 城 / 140 名将（v5.12 扩容：6 国各 20 + 汉 12 + 黄巾 8）', E.CITIES.length === 335 && E.FAMOUS_ORDER.length === 140);
+expect('440 城 / 140 名将（v5.13 每国 60 城；v5.12 名将 6 国各 20 + 汉 12 + 黄巾 8）', E.CITIES.length === 440 && E.FAMOUS_ORDER.length === 140);
 
 // ---------- 2) 战斗舞台 ----------
 const Stage = require(path.join(root, 'lib/dwsg-stage.js'));
@@ -255,6 +255,11 @@ expect('v5.9 分解装备（UI）：装备移除、强化石增加（确认弹�
 tap('tab', 'map');
 expect('地图：9 个分组 chip（8 势力 + 资源点）', page.data.map.chips.length === 9 && page.data.map.mode === 'city' && page.data.map.city.list.length === 8);
 expect('地图含换国入口（6 个可选他国）', !!page.data.map.change && page.data.map.change.opts.length === 6 && page.data.map.change.cost === 200);
+ expect('v5.13 国策面板：6 项国策 + 国运点计数', page.data.map.nat && page.data.map.nat.list.length === 6 && page.data.map.nat.pts === 0);
+ tap('mapcity', page.data.map.city.list[0].c);
+ expect('v5.13 己方城池详情：城主位 / 征收文案 / 可委任武将', /城主/.test(page.data.map.city.detail.govText) && /本次可征/.test(page.data.map.city.detail.taxText) && page.data.map.city.detail.govOpts.length > 0);
+ tap('tax', page.data.map.city.detail.c);
+ expect('v5.13 征收成功（铜粮增加、进入冷却）', page.data.map.city.detail.taxReady === false && parseInt(page.data.res.copper.replace(/,/g,''), 10) > 0);
 expect('本国页面不标 ★名将（本国客将不可招）', page.data.map.city.list.every(function(c){ return !c.mg; }));
 tap('mapnation', '黄巾');
 expect('切黄巾：列表里有 ★名将 与 攻城入口', page.data.map.city.list.some(function(c){ return !!c.mg; }));
