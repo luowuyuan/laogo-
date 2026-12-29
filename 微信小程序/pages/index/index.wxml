@@ -476,8 +476,8 @@
             </view>
           </block>
           <!-- 成就 -->
-          <view class="h3">每日委托 {{map.quests.doneN}} / {{map.quests.total}}（已领 {{map.quests.claimedN}}）</view>
-          <view class="small">v5.15：每天 3 条委托（{{map.quests.day}}），完成后在这里领取奖励，次日 0 点重随。</view>
+          <view class="h3">每日委托 {{map.quests.doneN}} / {{map.quests.total}}（已领 {{map.quests.claimedN}}）· 连签 {{map.quests.streak}} 天</view>
+          <view class="small">每天 3 条委托（{{map.quests.day}}），完成后在这里领取奖励，次日 0 点重随。全部领完后可领【每日大赏】：名将令 ×1 + 黄金 200（连续 7 天再送红装 + 黄金 500）。名将令在【背包】使用，可随机招揽一名尚未归降的名将（现有 {{map.quests.mingjiang}} 枚）。</view>
           <view wx:for="{{map.quests.list}}" wx:key="i" class="rowline {{item.claimed ? 'done' : ''}}">
             <view class="grow">
               <view><text class="nm">{{item.name}}</text> <text class="tag">{{item.text}}</text></view>
@@ -486,6 +486,12 @@
             <view wx:if="{{item.claimed}}" class="tag ok">已领取</view>
             <view wx:elif="{{item.can}}" class="btn sm acc" data-act="claimq" data-v="{{item.i}}" bindtap="onTap">领取</view>
             <view wx:else class="tag">进行中</view>
+          </view>
+          <view class="rowline {{map.quests.bigClaimed ? 'done' : ''}}">
+            <view class="grow"><view><text class="nm">每日大赏</text> <text class="tag">名将令 ×1 · 黄金 200</text></view></view>
+            <view wx:if="{{map.quests.bigClaimed}}" class="tag ok">已领取</view>
+            <view wx:elif="{{map.quests.bigCan}}" class="btn sm acc" data-act="bigq" bindtap="onTap">领大赏</view>
+            <view wx:else class="tag">未达成</view>
           </view>
           <view class="h3">称号 {{map.titles.done}} / {{map.titles.total}}（当前加成：{{map.titles.bonus}}）</view>
           <view class="small">v5.14：达成条件即永久生效，并奖 100 黄金。</view>

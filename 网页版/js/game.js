@@ -79,6 +79,7 @@
     chest_bronze:{name:'青铜宝箱', price:60, kind:'chest', desc:'【背包】打开：铜钱 + 随机道具，约半数得 Lv1~2 白/绿装备，小概率强化石、黄金'},
     chest_silver:{name:'白银宝箱', price:180, kind:'chest', desc:'【背包】打开：必得 1 件 Lv2~4 绿/蓝装备 + 强化石×1~2 + 铜钱（35% 附赠增幅石）'},
     chest_gold:  {name:'黄金宝箱', price:480, kind:'chest', desc:'【背包】打开：必得 1 件 Lv4~6 蓝/紫装备（25% 再出一件紫~红）+ 增幅石 + 强化石×2~3 + 黄金'},
+    mingjiang:{name:'名将令', price:0, kind:'use', desc:'每日大赏奖励：使用后从尚未归降的名将里随机招揽 1 名（需将领名额）'},
     gem_bag:{name:'宝石袋', price:120, kind:'chest', desc:'【背包】打开：必得 1 颗随机 1~3 级宝石（40% 再得 1 颗）'},
     guoyun:{name:'国运令', price:300, kind:'use', desc:'立即获得 2 点国运点（在地图页【国策】面板点策）'},
     stone_enh:{name:'强化石', price:25, kind:'mat', desc:'装备强化材料：在【背包】页对装备点【强化】，每次 +1、最高 +15'},
@@ -832,6 +833,7 @@
 
     if(!S.quests || S.quests.day !== k){
 
+      var prevQ = S.quests || {};
       var pool = QUEST_POOL.slice(), list = [];
 
       for(var i = 0; i < 3 && pool.length; i++){
@@ -842,10 +844,13 @@
 
       }
 
-      S.quests = {day: k, list: list};
+      S.quests = {day: k, list: list, bigClaimed: 0, streak: prevQ.streak || 0, prevDay: prevQ.prevDay || ''};
 
     }
 
+    if(S.quests.bigClaimed === undefined) S.quests.bigClaimed = 0;
+    if(S.quests.streak === undefined) S.quests.streak = 0;
+    if(S.quests.prevDay === undefined) S.quests.prevDay = '';
     return S.quests;
 
   }
@@ -890,6 +895,60 @@
 
   }
 
+
+  /* v5.16 每日大赏：3 条委托全领 → 领【名将令 ×1 + 黄金 200】；连续 7 天再送 红装 + 黄金 500 */
+  function canClaimBigQuest(S, nowMs){
+    var qs = dailyQuests(S, nowMs);
+    if(qs.bigClaimed) return {ok:false, reason:'今日大赏已领（明日再来）'};
+    var all = (qs.list || []).length > 0 && qs.list.every(function(q){ return q.claimed; });
+    if(!all) return {ok:false, reason:'先完成并领取今日全部委托'};
+    return {ok:true, streak: (qs.streak || 0) + 1};
+  }
+  function claimBigQuest(S, nowMs){
+    var r = canClaimBigQuest(S, nowMs); if(!r.ok) return r;
+    var qs = dailyQuests(S, nowMs), now = nowOf(nowMs);
+    qs.bigClaimed = 1;
+    var yday = dayKey(now - 24 * 3600 * 1000);
+    qs.streak = (qs.prevDay === yday) ? ((qs.streak || 0) + 1) : 1;
+    qs.prevDay = qs.day;
+    S.items.mingjiang = (S.items.mingjiang || 0) + 1;
+    S.gold += 200;
+    var lines = ['名将令 ×1', '黄金 +200'];
+    if(qs.streak % 7 === 0){
+      var re7 = rollEquip(S, 6, 6, null, EQUIP_LV_MAX);
+      S.gold += 500;
+      lines.push('连续 ' + qs.streak + ' 日大赏：红装【' + equipLabel(re7) + '】、黄金 +500');
+    }
+    pushLog(S, '【每日大赏】连续 ' + qs.streak + ' 天完成全部委托：' + lines.join('、'), 'l-ok');
+    return {ok:true, streak: qs.streak, lines: lines, mingjiang: S.items.mingjiang};
+  }
+  /* v5.16 名将令：随机招揽一名尚未归降的名将 */
+  function mingjiangCandidates(S){
+    var out = [];
+    FAMOUS_ORDER.forEach(function(n){ if(!famousNameTaken(S, n)) out.push(n); });
+    return out;
+  }
+  function canUseMingjiang(S){
+    if((S.items.mingjiang || 0) < 1) return {ok:false, reason:'没有名将令'};
+    if(S.generals.length >= genCap(S)) return {ok:false, reason:'将领名额已满 ' + S.generals.length + '/' + genCap(S) + '（商城管将印可 +1）'};
+    var c = mingjiangCandidates(S);
+    if(!c.length) return {ok:false, reason:'所有名将都已归降'};
+    return {ok:true, left: c.length};
+  }
+  function useMingjiang(S){
+    var r = canUseMingjiang(S); if(!r.ok) return r;
+    var c = mingjiangCandidates(S);
+    var name = c[Math.floor(rnd(S) * c.length) % c.length];
+    S.items.mingjiang--;
+    var g = mkFamous(S, name);
+    if(!g) return {ok:false, reason:'名将数据缺失'};
+    S.generals.push(g);
+    S.famousTaken[name] = 1;
+    S.famousPending = (S.famousPending || []).filter(function(p){ return p.name !== name; });
+    var txt = '名将令：' + genTagText(g) + ' 应召而来（成长 ' + g.growth + ' 武 ' + fmt(genWu(S, g)) + ' 智 ' + fmt(genZhi(S, g)) + ' 统 ' + fmt(genTong(S, g)) + '）';
+    pushLog(S, '【名将令】' + txt, 'l-win');
+    return {ok:true, gid:g.id, name:name, msg:txt};
+  }
 
   /* ================= v5.15 离线收益（最多累计 8 小时） =================
 
@@ -1854,6 +1913,7 @@
       return {ok:true, msg:'酒馆已换一批（保底成长 ≥' + cfg.min + '）'};
     }
     if(it.kind === 'chest') return openChest(S, key);
+    if(key === 'mingjiang') return useMingjiang(S);
     if(key === 'guoyun'){
       S.items[key]--; S.natPts = (S.natPts || 0) + 2;
       pushLog(S, '【国运令】国运点 +2（当前 ' + S.natPts + ' 点）', 'l-ok');
@@ -2824,7 +2884,7 @@
     chk('5 建筑（书院 + 步/弓/骑/车四大兵营；无资源建筑/大厅）', Object.keys(BUILDINGS).length === 5 && BUILD_ORDER.join() === 'school,inf,arc,cav,cha' && SLOTS === 5 && !BUILDINGS.hall && !BUILDINGS.house && !BUILDINGS.farm && !BUILDINGS.market && !BUILDINGS.mint);
     chk('10 科技（去掉 人口/产量 类）', TECH_ORDER.length === 10 && !TECHS.engineering && !TECHS.farming && !TECHS.irrigation && !TECHS.trade && !TECHS.minting);
     chk('商城 16 件在售（v5.14：加宝石袋 / 国运令，下架经验书；仍无屯田策 / 封地令）', shopOrder().length === 16 && shopOrder().every(function(k){ return ITEMS[k]; }) && shopOrder().indexOf('jingyan') < 0 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && !ITEMS.tuntian && !ITEMS.fengdi);
-    chk('无木/铁 资源体系', !BUILDINGS.lumber && !BUILDINGS.mine && !TECHS.logging && !TECHS.smelting && !ITEMS.mingjiang && !ITEMS.shenjiang);
+    chk('无木/铁 资源体系', !BUILDINGS.lumber && !BUILDINGS.mine && !TECHS.logging && !TECHS.smelting && !ITEMS.shenjiang);
     chk('名将名册 ≥ 80 且唯一分配（且不驻本国城池）', FAMOUS_ORDER.length >= 80 && famousAllAssigned() && new Set(FAMOUS_ORDER).size === FAMOUS_ORDER.length &&
       CITIES.every(function(c){ return !c.mg || c.nation === '黄巾' || FAMOUS[c.mg].nation !== c.nation; }));
     chk('黄巾 20 城驻满 汉12 + 黄巾8 = 20 员名将（人人可讨）', citiesOfNation('黄巾').filter(function(c){ return !!c.mg; }).length === 20);
@@ -3622,11 +3682,27 @@
       chk('v5.15 离线收益封顶 8 小时（480 分钟）', o3.ok === true && o3.mins === 480);
       chk('v5.15 周目加成：第 1 周目 0、第 3 周目 +10%、封顶 +50%', cycleBonus({cycle:1}) === 0 && Math.abs(cycleBonus({cycle:3}) - 0.10) < 1e-9 && Math.abs(cycleBonus({cycle:20}) - 0.50) < 1e-9);
     })();
+
+    // ================= v5.16 自检：每日大赏 / 名将令 =================
+    (function(){
+      var Sb = newGame(T0 + 950000, {name:'v516', nation:'魏'});
+      var qb = dailyQuests(Sb, T0 + 950000);
+      qb.list[0].cur = qb.list[0].need; qb.list[0].done = 1; qb.list[0].claimed = 1;
+      chk('v5.16 每日大赏：未领完全部委托时拒绝', canClaimBigQuest(Sb, T0 + 950000).ok === false);
+      qb.list.forEach(function(x){ x.cur = x.need; x.done = 1; x.claimed = 1; });
+      var gBefore = Sb.gold, cb = claimBigQuest(Sb, T0 + 950000);
+      chk('v5.16 每日大赏：领到 名将令 ×1 + 黄金 200，连签 1 天', cb.ok === true && cb.streak === 1 && Sb.items.mingjiang === 1 && Sb.gold === gBefore + 200 && canClaimBigQuest(Sb, T0 + 950000).ok === false);
+      var gN0 = Sb.generals.length, um = useMingjiang(Sb);
+      chk('v5.16 名将令：招揽一名未归降名将、名将令 −1', um.ok === true && Sb.generals.length === gN0 + 1 && Sb.items.mingjiang === 0 && Sb.famousTaken[um.name] === 1 && famousOwned(Sb, um.name));
+      chk('v5.16 没有名将令时不可用', canUseMingjiang(Sb).ok === false && useMingjiang(Sb).ok === false);
+      Sb.items.mingjiang = 1; Sb.generals = []; for(var gi = 0; gi < genCap(Sb); gi++) Sb.generals.push({id:'x' + gi});
+      chk('v5.16 将领名额满时名将令不可用', canUseMingjiang(Sb).ok === false);
+    })();
     return errs;
   }
 
   window.GameEngine = {
-    VERSION: '5.15', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.16', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -3688,6 +3764,7 @@
     TACTIC_MAX: TACTIC_MAX, TACTIC_STEP: TACTIC_STEP, tacticOf: tacticOf, tacticCost: tacticCost, canRaiseTactic: canRaiseTactic, raiseTactic: raiseTactic,
     SIEGE_MAX: SIEGE_MAX, SIEGE_WALL_STEP: SIEGE_WALL_STEP, SIEGE_DEF_STEP: SIEGE_DEF_STEP, siegeLvOf: siegeLvOf, siegeCost: siegeCost, siegeWallCut: siegeWallCut, canUpSiege: canUpSiege, upSiege: upSiege,
     codexFamousN: codexFamousN, codexBonus: codexBonus, codexEquipN: codexEquipN,
+    canClaimBigQuest: canClaimBigQuest, claimBigQuest: claimBigQuest, mingjiangCandidates: mingjiangCandidates, canUseMingjiang: canUseMingjiang, useMingjiang: useMingjiang,
     QUEST_POOL: QUEST_POOL, questDef: questDef, dailyQuests: dailyQuests, bumpQuest: bumpQuest, canClaimQuest: canClaimQuest, claimQuest: claimQuest,
     OFFLINE_CAP: OFFLINE_CAP, applyOffline: applyOffline, cycleBonus: cycleBonus,
     TITLES: TITLES, titleOf: titleOf, checkTitles: checkTitles, titleBonus: titleBonus, titleList: titleList, shopOrder: shopOrder, SHOP_HIDE: SHOP_HIDE,

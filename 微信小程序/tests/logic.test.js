@@ -258,6 +258,7 @@ expect('地图含换国入口（6 个可选他国）', !!page.data.map.change &&
  expect('v5.13 国策面板：6 项国策 + 国运点计数', page.data.map.nat && page.data.map.nat.list.length === 6 && page.data.map.nat.pts === 0);
  expect('v5.14 称号面板：8 个称号（初始全未获得）', page.data.map.titles && page.data.map.titles.list.length === 8 && page.data.map.titles.done === 0);
  expect('v5.15 每日委托面板：3 条委托（初始进度 0）', page.data.map.quests && page.data.map.quests.list.length === 3 && page.data.map.quests.list.every(function(q){ return q.can === false && !q.claimed; }));
+ expect('v5.16 每日大赏：初始不可领（需先领完 3 条委托）', page.data.map.quests.bigClaimed === false && page.data.map.quests.bigCan === false && page.data.map.quests.streak === 0);
  tap('mapcity', page.data.map.city.list[0].c);
  expect('v5.13 己方城池详情：城主位 / 征收文案 / 可委任武将', /城主/.test(page.data.map.city.detail.govText) && /本次可征/.test(page.data.map.city.detail.taxText) && page.data.map.city.detail.govOpts.length > 0);
  tap('tax', page.data.map.city.detail.c);

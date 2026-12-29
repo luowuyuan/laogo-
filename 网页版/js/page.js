@@ -269,7 +269,7 @@ function vm_bag(){
   E.ITEM_ORDER.forEach(function(k){
     var it = E.ITEMS[k]; if(it.kind === 'buff') return;
     var n = S.items[k] || 0; if(n < 1) return;
-    var usable = k === 'xianling' || k === 'gaoxian' || k === 'huangbang' || k === 'guoyun' || it.kind === 'chest';
+    var usable = k === 'xianling' || k === 'gaoxian' || k === 'huangbang' || k === 'guoyun' || k === 'mingjiang' || it.kind === 'chest';
     var hint = it.kind === 'chest' ? '点【打开】' : (it.kind === 'mat' ? '在装备栏用于强化/增幅' : '在【武将】页对武将使用');
     items.push({ k: k, name: it.name, n: n, desc: it.desc, use: usable, hint: hint, chest: it.kind === 'chest', mat: it.kind === 'mat' });
   });
@@ -307,7 +307,7 @@ function vm_map(){
   var ttL = E.titleList(S);
   var titles = { list: ttL, done: ttL.filter(function(x){ return x.done; }).length, total: ttL.length, bonus: (function(){ var b = E.titleBonus(S), parts = []; if(b.atk) parts.push('攻/防/血 +' + Math.round(b.atk * 100) + '%'); if(b.tax) parts.push('铜粮战利品 +' + Math.round(b.tax * 100) + '%'); return parts.join('、') || '暂无'; })() };
   var qsP = E.dailyQuests(S, Date.now());
-  var questPanel = { day: qsP.day, list: qsP.list.map(function(q, i){ var cc = E.canClaimQuest(S, i, Date.now()); return { i: i, name: q.name, text: q.cur + '/' + q.need + q.unit, gold: q.gold, copper: fmt(q.copper), food: fmt(q.food), done: !!q.done, claimed: !!q.claimed, can: cc.ok }; }), doneN: qsP.list.filter(function(q){ return q.done; }).length, claimedN: qsP.list.filter(function(q){ return q.claimed; }).length, total: qsP.list.length };
+  var questPanel = { day: qsP.day, list: qsP.list.map(function(q, i){ var cc = E.canClaimQuest(S, i, Date.now()); return { i: i, name: q.name, text: q.cur + '/' + q.need + q.unit, gold: q.gold, copper: fmt(q.copper), food: fmt(q.food), done: !!q.done, claimed: !!q.claimed, can: cc.ok }; }), doneN: qsP.list.filter(function(q){ return q.done; }).length, claimedN: qsP.list.filter(function(q){ return q.claimed; }).length, total: qsP.list.length, bigClaimed: !!qsP.bigClaimed, streak: qsP.streak || 0, bigCan: E.canClaimBigQuest(S, Date.now()).ok, bigReason: E.canClaimBigQuest(S, Date.now()).reason || '', mingjiang: S.items.mingjiang || 0 };
   var natList = E.NAT_POLICIES.map(function(po){
     var lv = E.natOf(S, po.id), cu = E.canUpNat(S, po.id);
     return { id: po.id, name: po.name, desc: po.desc, lv: lv, max: E.NAT_MAX, can: cu.ok, reason: cu.ok ? '' : cu.reason, maxed: lv >= E.NAT_MAX };
@@ -611,6 +611,7 @@ window.Page({
       case 'socket': r = E.socketGem(S, S.bagSel, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '镶嵌成功：' + E.gemName(v), icon: 'none' }); this.refresh(); break;
       case 'unsocket': r = E.unsocketGem(S, S.bagSel, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '已卸下 ' + E.gemName(r.gem), icon: 'none' }); this.refresh(); break;
       case 'combgem': r = E.combineGem(S, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '合成成功：' + E.gemName(r.gem), icon: 'none' }); this.refresh(); break;
+      case 'bigq': r = E.claimBigQuest(S); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showModal({ title: '每日大赏（连续 ' + r.streak + ' 天）', content: r.lines.join('、'), showCancel: false }); this.refresh(); break;
       case 'claimq': r = E.claimQuest(S, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '委托奖励：金+' + r.gold + ' 铜+' + fmt(r.copper) + ' 粮+' + fmt(r.food), icon: 'none' }); this.refresh(); break;
       case 'nat': r = E.upNat(S, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: E.natPolicy(v).name + ' → ' + r.lv + ' 级', icon: 'none' }); this.refresh(); break;
       case 'tax': { var tr = E.collectTax(S, v); if(!tr.ok) wx.showToast({ title: tr.reason, icon: 'none' }); else wx.showToast({ title: '征收：铜+' + fmt(tr.copper) + ' 粮+' + fmt(tr.food), icon: 'none' }); this.refresh(); break; }
