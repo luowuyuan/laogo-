@@ -269,7 +269,7 @@ function vm_bag(){
   E.ITEM_ORDER.forEach(function(k){
     var it = E.ITEMS[k]; if(it.kind === 'buff') return;
     var n = S.items[k] || 0; if(n < 1) return;
-    var usable = k === 'xianling' || k === 'gaoxian' || k === 'huangbang' || it.kind === 'chest';
+    var usable = k === 'xianling' || k === 'gaoxian' || k === 'huangbang' || k === 'guoyun' || it.kind === 'chest';
     var hint = it.kind === 'chest' ? '点【打开】' : (it.kind === 'mat' ? '在装备栏用于强化/增幅' : '在【武将】页对武将使用');
     items.push({ k: k, name: it.name, n: n, desc: it.desc, use: usable, hint: hint, chest: it.kind === 'chest', mat: it.kind === 'mat' });
   });
@@ -283,7 +283,7 @@ function vm_bag(){
     ampMax: E.AMP_MAX };
 }
 function vm_shop(){
-  var items = E.ITEM_ORDER.map(function(k){
+  var items = E.shopOrder().map(function(k){
     var it = E.ITEMS[k], cb = E.canBuy(S, k), cur = it.kind === 'buff' ? (S.buffs[it.buffKey] || 0) : 0, own = S.items[k] || 0;
     return { k: k, name: it.name, price: it.price, desc: it.desc, extra: it.kind === 'buff' ? ('已叠 ' + cur) : (own > 0 ? ('已有 ' + own) : ''), can: cb.ok, reason: cb.ok ? '' : cb.reason };
   });
@@ -304,6 +304,8 @@ function vm_map(){
   var ach = { list: achL, doneN: achL.filter(function(a){ return a.done; }).length, total: achL.length };
   var codex = { famous: E.codexFamousN(S), famousTotal: E.FAMOUS_ORDER.length, bonus: Math.round(E.codexBonus(S) * 100), equip: E.codexEquipN(S), equipTotal: 6,
     txt: '图鉴：名将 ' + E.codexFamousN(S) + '/' + E.FAMOUS_ORDER.length + '（每 10 名全军 攻/防/血 +1%，现 +' + Math.round(E.codexBonus(S) * 100) + '%）｜ 装备品质 ' + E.codexEquipN(S) + '/6' };
+  var ttL = E.titleList(S);
+  var titles = { list: ttL, done: ttL.filter(function(x){ return x.done; }).length, total: ttL.length, bonus: (function(){ var b = E.titleBonus(S), parts = []; if(b.atk) parts.push('攻/防/血 +' + Math.round(b.atk * 100) + '%'); if(b.tax) parts.push('铜粮战利品 +' + Math.round(b.tax * 100) + '%'); return parts.join('、') || '暂无'; })() };
   var natList = E.NAT_POLICIES.map(function(po){
     var lv = E.natOf(S, po.id), cu = E.canUpNat(S, po.id);
     return { id: po.id, name: po.name, desc: po.desc, lv: lv, max: E.NAT_MAX, can: cu.ok, reason: cu.ok ? '' : cu.reason, maxed: lv >= E.NAT_MAX };
@@ -327,7 +329,7 @@ function vm_map(){
       return { id: p.id, text: cname(p.city) + ' 郊 · ' + ty.name + ' Lv' + p.lv, owned: mine,
         rate: mine ? ('+' + fmt(E.resYield(p.type, p.lv)) + ty.ch + '/秒 · 余 ' + left + ' 分') : ('占后 ' + ty.ch + ' +' + fmt(E.resYield(p.type, p.lv)) + '/秒 × 1 小时') };
     });
-    return { mn: mn, chips: chips, head: head, mode: 'res', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, res: { hint: '已占 ' + mineRes.length + '/' + E.RES_N + ' · ' + resGainText(pr0), pager: pg0, list: rlist } };
+    return { mn: mn, chips: chips, head: head, mode: 'res', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, titles: titles, res: { hint: '已占 ' + mineRes.length + '/' + E.RES_N + ' · ' + resGainText(pr0), pager: pg0, list: rlist } };
   }
   var nat = mn, list = E.citiesOfNation(nat);
   var mineCnt = 0; list.forEach(function(ct){ if(E.isMine(S, ct.c)) mineCnt++; });
@@ -354,7 +356,7 @@ function vm_map(){
       taxReady: !!(txI && txI.ready),
       govOpts: mineS ? S.generals.filter(function(g){ return g.state !== 'march' && E.govCityOf(S, g.id) !== sc.c; }).slice(0, 10).map(function(g){ return { id: g.id, name: clsName(g) + '·' + g.name + ' Lv' + g.lv }; }) : [] };
   }
-  return { mn: mn, chips: chips, head: head, mode: 'city', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, city: { name: E.NATIONS[nat].name + ' · ' + list.length + ' 城（已据 ' + mineCnt + '）', pager: pg, list: rows, detail: detail } };
+  return { mn: mn, chips: chips, head: head, mode: 'city', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, titles: titles, city: { name: E.NATIONS[nat].name + ' · ' + list.length + ' 城（已据 ' + mineCnt + '）', pager: pg, list: rows, detail: detail } };
 }
 function vmExpBandit(){
   var lv = Math.max(1, S.banditLv || 1), cells = [];
@@ -570,6 +572,7 @@ window.Page({
         r = E.useItem(S, ukey);
         if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' });
         else if(isChest) wx.showModal({ title: '开箱所得', content: r.msg || '……', showCancel: false });
+        else if(r.msg) wx.showToast({ title: r.msg, icon: 'none' });
         this.refresh(); break;
       }
       /* 背包 / 装备 */

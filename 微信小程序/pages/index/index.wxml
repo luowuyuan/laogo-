@@ -476,6 +476,14 @@
             </view>
           </block>
           <!-- 成就 -->
+          <view class="h3">称号 {{map.titles.done}} / {{map.titles.total}}（当前加成：{{map.titles.bonus}}）</view>
+          <view class="small">v5.14：达成条件即永久生效，并奖 100 黄金。</view>
+          <view wx:for="{{map.titles.list}}" wx:key="id" class="rowline {{item.done ? 'done' : ''}}">
+            <view class="grow">
+              <view><text class="nm">{{item.name}}</text> <text wx:if="{{item.done}}" class="tag ok">已获得</text></view>
+              <view class="small">{{item.desc}}</view>
+            </view>
+          </view>
           <view class="h3">国策（国运点 {{map.nat.pts}}）</view>
           <view class="small">{{map.nat.hint}}</view>
           <view wx:for="{{map.nat.list}}" wx:key="id" class="rowline">

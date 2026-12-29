@@ -201,7 +201,7 @@ expect('遣散 100 民兵（兵池 ' + m1.count + ' → ' + m2.count + '）', pa
 
 // 商城 / 武将 / 酒馆
 tap('tab', 'shop');
-expect('商城 15 件（含将印/三种宝箱/强化石/增幅石；已下架屯田策/封地令）', page.data.shop.items.length === 15 && ['jiangyin','chest_bronze','chest_silver','chest_gold','stone_enh','stone_amp'].every(function(k){ return page.data.shop.items.some(function(i){ return i.k === k; }); }) && !page.data.shop.items.some(function(i){ return i.k === 'fengdi' || i.k === 'tuntian'; }) && page.data.shop.buffText.indexOf('封地令') < 0 && page.data.shop.buffText.indexOf('屯田策') < 0);
+expect('商城 16 件（v5.14 加宝石袋/国运令、下架经验书；含将印/三种宝箱/强化石/增幅石）', page.data.shop.items.length === 16 && page.data.shop.items.some(function(i){ return i.k === 'gem_bag' || i.k === 'guoyun'; }) && !page.data.shop.items.some(function(i){ return i.k === 'jingyan'; }) && ['jiangyin','chest_bronze','chest_silver','chest_gold','stone_enh','stone_amp'].every(function(k){ return page.data.shop.items.some(function(i){ return i.k === k; }); }) && !page.data.shop.items.some(function(i){ return i.k === 'fengdi' || i.k === 'tuntian'; }) && page.data.shop.buffText.indexOf('封地令') < 0 && page.data.shop.buffText.indexOf('屯田策') < 0);
 tap('buy', 'huangbang'); tap('buy', 'xianling');
 expect('买 招皇榜 + 求贤令', page.data.shop.inv.some(function(i){ return i.k === 'huangbang'; }) && page.data.shop.inv.some(function(i){ return i.k === 'xianling'; }));
 tap('tab', 'gen');
@@ -256,6 +256,7 @@ tap('tab', 'map');
 expect('地图：9 个分组 chip（8 势力 + 资源点）', page.data.map.chips.length === 9 && page.data.map.mode === 'city' && page.data.map.city.list.length === 8);
 expect('地图含换国入口（6 个可选他国）', !!page.data.map.change && page.data.map.change.opts.length === 6 && page.data.map.change.cost === 200);
  expect('v5.13 国策面板：6 项国策 + 国运点计数', page.data.map.nat && page.data.map.nat.list.length === 6 && page.data.map.nat.pts === 0);
+ expect('v5.14 称号面板：8 个称号（初始全未获得）', page.data.map.titles && page.data.map.titles.list.length === 8 && page.data.map.titles.done === 0);
  tap('mapcity', page.data.map.city.list[0].c);
  expect('v5.13 己方城池详情：城主位 / 征收文案 / 可委任武将', /城主/.test(page.data.map.city.detail.govText) && /本次可征/.test(page.data.map.city.detail.taxText) && page.data.map.city.detail.govOpts.length > 0);
  tap('tax', page.data.map.city.detail.c);

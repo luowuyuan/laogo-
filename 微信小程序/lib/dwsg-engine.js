@@ -78,10 +78,15 @@
     chest_bronze:{name:'青铜宝箱', price:60, kind:'chest', desc:'【背包】打开：铜钱 + 随机道具，约半数得 Lv1~2 白/绿装备，小概率强化石、黄金'},
     chest_silver:{name:'白银宝箱', price:180, kind:'chest', desc:'【背包】打开：必得 1 件 Lv2~4 绿/蓝装备 + 强化石×1~2 + 铜钱（35% 附赠增幅石）'},
     chest_gold:  {name:'黄金宝箱', price:480, kind:'chest', desc:'【背包】打开：必得 1 件 Lv4~6 蓝/紫装备（25% 再出一件紫~红）+ 增幅石 + 强化石×2~3 + 黄金'},
+    gem_bag:{name:'宝石袋', price:120, kind:'chest', desc:'【背包】打开：必得 1 颗随机 1~3 级宝石（40% 再得 1 颗）'},
+    guoyun:{name:'国运令', price:300, kind:'use', desc:'立即获得 2 点国运点（在地图页【国策】面板点策）'},
     stone_enh:{name:'强化石', price:25, kind:'mat', desc:'装备强化材料：在【背包】页对装备点【强化】，每次 +1、最高 +15'},
     stone_amp:{name:'增幅石', price:80, kind:'mat', desc:'装备增幅材料：强化到 +3/+6/+9/+12/+15 后可在【背包】页点【增幅】（上限 5 重，每重全属性 +8%）'}
   };
-  var ITEM_ORDER = ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','jiangyin','chest_bronze','chest_silver','chest_gold','stone_enh','stone_amp'];
+  var ITEM_ORDER = ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','jiangyin','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','stone_enh','stone_amp'];
+  // v5.14：经验书下架（战斗经验已够用），仍保留在 ITEMS 里供旧档道具使用
+  var SHOP_HIDE = ['jingyan'];
+  function shopOrder(){ return ITEM_ORDER.filter(function(k){ return SHOP_HIDE.indexOf(k) < 0; }); }
   var LOOT_POOL = ['pojun','bingshu','jingyan','xisui','xianling','gaoxian','chest_bronze','stone_enh'];
 
   /* ================= 世界：国度 / 城池（v5.13：7 国 × 60 城 + 黄巾 20 城 = 440 城） ================= */
@@ -275,7 +280,7 @@
       famousTaken: {}, famousPending: [],
       expeditions: [], battleQueue: [], lastOutcome: null, logs: [],
       tab: 'fief', expTab: 'bandit', cityPage: 0, resPage: 0, sel: 0, mapSel: home, mapPage: 0, mapNation: nation, cityNation: null,
-      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null, gems: {}, tactic: {inf:0, arc:0, cav:0, cha:0}, siegeLv: 0, equipDex: {}, nat: {}, natPts: 0,
+      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null, gems: {}, tactic: {inf:0, arc:0, cav:0, cha:0}, siegeLv: 0, equipDex: {}, nat: {}, natPts: 0, titles: {}, taxN: 0,
       tavern: {list: [], cdUntil: 0},
       cycle: 1, emperor: {won: false, at: 0, cycle: 1}, stats: {wins: 0, losses: 0}
     };
@@ -793,6 +798,82 @@
 
 
 
+  /* ================= v5.14 称号系统（成就称号：达成即永久生效） =================
+
+     8 个称号，各有全军/战利品加成；达成时奖 100 黄金并写入编年。 */
+
+  var TITLES = [
+
+    {id:'wuhu',     name:'五虎上将', desc:'集齐 关羽·张飞·赵云·马超·黄忠 → 全军 攻/防/血 +5%', bonus:{atk:0.05, def:0.05, hp:0.05},
+
+      check:function(S){ return ['关羽','张飞','赵云','马超','黄忠'].every(function(n){ return !!S.famousTaken[n]; }); }},
+
+    {id:'shuangbi', name:'卧龙凤雏', desc:'集齐 诸葛亮·庞统 → 全军 攻/防/血 +3%', bonus:{atk:0.03, def:0.03, hp:0.03},
+
+      check:function(S){ return ['诸葛亮','庞统'].every(function(n){ return !!S.famousTaken[n]; }); }},
+
+    {id:'wushuang', name:'无双猛将', desc:'讨伐天公营 10 次 → 全军士兵攻击 +8%', bonus:{atk:0.08},
+
+      check:function(S){ return (S.bossKills || 0) >= 10; }},
+
+    {id:'tiangong', name:'天工', desc:'四大兵营强化全部满阶（各 20 阶）→ 全军 攻/防/血 +6%', bonus:{atk:0.06, def:0.06, hp:0.06},
+
+      check:function(S){ return ARM_ORDER.every(function(a){ return barrackEnhOf(S, a) >= BARRACK_ENH_MAX; }); }},
+
+    {id:'bingsheng', name:'兵圣', desc:'四大阵法全部满级（各 10 级）→ 全军 攻/防/血 +5%', bonus:{atk:0.05, def:0.05, hp:0.05},
+
+      check:function(S){ return ARM_ORDER.every(function(a){ return tacticOf(S, a) >= TACTIC_MAX; }); }},
+
+    {id:'shanggu',  name:'商贾巨富', desc:'黄金持有达到 100,000 → 铜粮战利品 +10%', bonus:{tax:0.10},
+
+      check:function(S){ return (S.gold || 0) >= 100000; }},
+
+    {id:'fujia',    name:'富甲一方', desc:'城池征收满 30 次 → 铜粮战利品 +5%', bonus:{tax:0.05},
+
+      check:function(S){ return (S.taxN || 0) >= 30; }},
+
+    {id:'yitong',   name:'一统天下', desc:'称帝（攻下八方都城）→ 全军 攻/防/血 +10%', bonus:{atk:0.10, def:0.10, hp:0.10},
+
+      check:function(S){ return !!(S.emperor && S.emperor.won); }}
+
+  ];
+
+  function titleOf(id){ for(var i = 0; i < TITLES.length; i++) if(TITLES[i].id === id) return TITLES[i]; return null; }
+
+  function checkTitles(S){
+
+    if(!S.titles) S.titles = {};
+
+    var got = [];
+
+    TITLES.forEach(function(tt){ if(!S.titles[tt.id] && tt.check(S)){ S.titles[tt.id] = 1; got.push(tt); } });
+
+    got.forEach(function(tt){ S.gold += 100; pushLog(S, '【称号】获得称号「' + tt.name + '」' + tt.desc + '（+100 黄金）', 'l-win'); });
+
+    return got;
+
+  }
+
+  function titleBonus(S){
+
+    var b = {atk:0, def:0, hp:0, tax:0};
+
+    TITLES.forEach(function(tt){
+
+      if(S.titles && S.titles[tt.id]) for(var k in tt.bonus) b[k] += tt.bonus[k];
+
+    });
+
+    return b;
+
+  }
+
+  function titleList(S){
+
+    return TITLES.map(function(tt){ return {id:tt.id, name:tt.name, desc:tt.desc, done: !!(S.titles && S.titles[tt.id])}; });
+
+  }
+
   /* ================= v5.13 国策（国家科技） =================
 
      攻破城池 +1 国运点，点国策（6 项，各 10 级）：军功 / 坚城 / 休养（全军攻防血 +2%/级）、轻徭（铜粮战利品 +5%/级）、
@@ -952,7 +1033,7 @@
 
     S.res.copper += info.copper; S.res.food += info.food;
 
-    cs.taxAt = nowOf(nowMs);
+    cs.taxAt = nowOf(nowMs); S.taxN = (S.taxN || 0) + 1; checkTitles(S);
 
     pushLog(S, '【征收】' + CITY_MAP[cityId].n + (info.gov ? '（城主 ' + info.gov + '）' : '（未设城主 ×0.5）') + '：铜 +' + fmt(info.copper) + ' 粮 +' + fmt(info.food), 'l-buy');
 
@@ -1170,6 +1251,10 @@
       gainItem('stone_enh', 1 + Math.floor(rnd(S) * 2));
       var cop2 = 400 + Math.floor(rnd(S) * 500); S.res.copper += cop2; lines.push('铜 +' + fmt(cop2));
       if(rnd(S) < 0.35) gainItem('stone_amp', 1);
+    } else if(key === 'gem_bag'){
+      var gLv1 = 1 + Math.floor(rnd(S) * 3), gK1 = rollGem(S, gLv1);
+      lines.push('宝石 ' + gemName(gK1));
+      if(rnd(S) < 0.4){ var gK2 = rollGem(S, 1 + Math.floor(rnd(S) * 3)); lines.push('宝石 ' + gemName(gK2)); }
     } else {
       var e3 = rollEquip(S, 3, 4, null, 4 + Math.floor(rnd(S) * 3)); lines.push('装备【' + equipLabel(e3) + '】');
       if(rnd(S) < 0.25){ var e4 = rollEquip(S, 4, 6, null, 4 + Math.floor(rnd(S) * 3)); lines.push('额外装备【' + equipLabel(e4) + '】'); }
@@ -1639,6 +1724,11 @@
       return {ok:true, msg:'酒馆已换一批（保底成长 ≥' + cfg.min + '）'};
     }
     if(it.kind === 'chest') return openChest(S, key);
+    if(key === 'guoyun'){
+      S.items[key]--; S.natPts = (S.natPts || 0) + 2;
+      pushLog(S, '【国运令】国运点 +2（当前 ' + S.natPts + ' 点）', 'l-ok');
+      return {ok:true, msg:'国运点 +2（当前 ' + S.natPts + ' 点）'};
+    }
     g = genById(S, gid);
     if(!g) return {ok:false, reason:'请在【武将】页选择一名武将'};
     if(key === 'bingshu'){
@@ -2197,7 +2287,7 @@
     return {score: s, copper: Math.round(s * LOOT_STD.copper), food: Math.round(s * LOOT_STD.food), rep: Math.round(s * LOOT_STD.rep), gold: Math.max(1, Math.round(s * LOOT_STD.gold))};
   }
   function applySpoils(S, L){
-    var tx = +(1 + natOf(S, 'tax') * 0.05).toFixed(4), gx = +(1 + natOf(S, 'gold') * 0.05).toFixed(4);   // v5.13 国策：轻徭 / 贡金
+    var tx = +(1 + natOf(S, 'tax') * 0.05 + titleBonus(S).tax).toFixed(4), gx = +(1 + natOf(S, 'gold') * 0.05).toFixed(4);   // v5.13 国策：轻徭 / 贡金；v5.14 称号
     var cL = Math.round(L.copper * tx), fL = Math.round(L.food * tx), gL = Math.round(L.gold * gx);
     S.res.copper += cL; S.res.food += fL; S.ruler.rep += L.rep; S.gold += gL;
     return '战利品（歼敌战力 ' + fmt(L.score) + '）：铜 +' + fmt(cL) + ' ｜ 粮 +' + fmt(fL) + ' ｜ 黄金 +' + fmt(gL) + ' ｜ 声望 +' + fmt(L.rep) + ((tx > 1 || gx > 1) ? ('（国策加成：铜粮 ×' + tx + '、黄金 ×' + gx + '）') : '');
@@ -2402,6 +2492,7 @@
       }
     }
     checkAchievements(S);
+    checkTitles(S);
     return S;
   }
 
@@ -2422,10 +2513,11 @@
     var ab = equipAffixBonus(S);   // v5.10 装备词条（穿戴着才生效）
     var gb2 = equipGemBonus(S), sb2 = equipSetBonus(S), cb2 = codexBonus(S);   // v5.12 宝石 / 套装 / 图鉴
     var nb2 = natOf(S, 'atk') * 0.02, nd2 = natOf(S, 'def') * 0.02, nh2 = natOf(S, 'hp') * 0.02;   // v5.13 国策
+    var tb2 = titleBonus(S);   // v5.14 称号
     return {
-      atk: +((t.iron || 0) * 0.04 + qb + ab.atk + gb2.atk + sb2.atk + cb2 + nb2).toFixed(4),
-      def: +((t.armor || 0) * 0.03 + qb + ab.def + gb2.def + sb2.def + cb2 + nd2).toFixed(4),
-      hp:  +((t.herb || 0) * 0.05 + ab.hp + gb2.hp + sb2.hp + cb2 + nh2).toFixed(4),
+      atk: +((t.iron || 0) * 0.04 + qb + ab.atk + gb2.atk + sb2.atk + cb2 + nb2 + tb2.atk).toFixed(4),
+      def: +((t.armor || 0) * 0.03 + qb + ab.def + gb2.def + sb2.def + cb2 + nd2 + tb2.def).toFixed(4),
+      hp:  +((t.herb || 0) * 0.05 + ab.hp + gb2.hp + sb2.hp + cb2 + nh2 + tb2.hp).toFixed(4),
       arc: +((t.ballistics || 0) * 0.06).toFixed(4),
       cav: +((t.riding || 0) * 0.03).toFixed(4),
       inf: +((t.formation || 0) * 0.05).toFixed(4),
@@ -2485,6 +2577,7 @@
       S.cityState = S.cityState || {};
       CITIES.forEach(function(c){ if(!S.cityState[c.c]){ var kk = CITY_KINDS[c.k]; S.cityState[c.c] = {owner: c.nation, wall: kk.wall, wallMax: kk.wall, wallMaxBonus: +(kk.wall / 20000 * 0.01).toFixed(4), gov: null, taxAt: 0}; } });   // v5.13：旧档补齐新增城池
       S.nat = S.nat || {}; S.natPts = S.natPts || 0;   // v5.13 国策
+      S.titles = S.titles || {}; S.taxN = S.taxN || 0;   // v5.14 称号
       NAT_POLICIES.forEach(function(p){ S.nat[p.id] = Math.max(0, Math.min(NAT_MAX, S.nat[p.id] || 0)); });
       Object.keys(S.cityState).forEach(function(cid){ var cst = S.cityState[cid]; if(!cst) return;
         if(cst.gov && (!genById(S, cst.gov) || govCityOf(S, cst.gov) !== cid)) cst.gov = null;
@@ -2593,7 +2686,7 @@
     })();
     chk('5 建筑（书院 + 步/弓/骑/车四大兵营；无资源建筑/大厅）', Object.keys(BUILDINGS).length === 5 && BUILD_ORDER.join() === 'school,inf,arc,cav,cha' && SLOTS === 5 && !BUILDINGS.hall && !BUILDINGS.house && !BUILDINGS.farm && !BUILDINGS.market && !BUILDINGS.mint);
     chk('10 科技（去掉 人口/产量 类）', TECH_ORDER.length === 10 && !TECHS.engineering && !TECHS.farming && !TECHS.irrigation && !TECHS.trade && !TECHS.minting);
-    chk('15 商品（将印 / 三种宝箱 / 强化石 / 增幅石；已下架 屯田策 / 封地令）', ITEM_ORDER.length === 15 && ITEM_ORDER.every(function(k){ return ITEMS[k]; }) && !ITEMS.tuntian && !ITEMS.fengdi && !ITEMS.fengdi);
+    chk('商城 16 件在售（v5.14：加宝石袋 / 国运令，下架经验书；仍无屯田策 / 封地令）', shopOrder().length === 16 && shopOrder().every(function(k){ return ITEMS[k]; }) && shopOrder().indexOf('jingyan') < 0 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && !ITEMS.tuntian && !ITEMS.fengdi);
     chk('无木/铁 资源体系', !BUILDINGS.lumber && !BUILDINGS.mine && !TECHS.logging && !TECHS.smelting && !ITEMS.mingjiang && !ITEMS.shenjiang);
     chk('名将名册 ≥ 80 且唯一分配（且不驻本国城池）', FAMOUS_ORDER.length >= 80 && famousAllAssigned() && new Set(FAMOUS_ORDER).size === FAMOUS_ORDER.length &&
       CITIES.every(function(c){ return !c.mg || c.nation === '黄巾' || FAMOUS[c.mg].nation !== c.nation; }));
@@ -3348,11 +3441,30 @@
       Sn.nat.rec = 10;
       chk('v5.13 国策屯田兵役：征兵 100（原 10 秒）→ 7 秒', recruitSecsOf(Sn, 100) === 7);
     })();
+
+    // ================= v5.14 自检：称号 / 商城调整 =================
+    (function(){
+      var St = newGame(T0 + 920000, {name:'v514', nation:'魏'});
+      chk('v5.14 初始无称号', titleList(St).filter(function(x){ return x.done; }).length === 0 && titleBonus(St).atk === 0);
+      ['关羽','张飞','赵云','马超','黄忠'].forEach(function(n){ St.famousTaken[n] = 1; });
+      var goldB4 = St.gold, g1 = checkTitles(St);
+      chk('v5.14 五虎上将：集齐五虎 → 获得称号、攻/防/血 +5%、奖 100 黄金', g1.length === 1 && g1[0].id === 'wuhu' && St.titles.wuhu === 1 && Math.abs(titleBonus(St).atk - 0.05) < 1e-9 && Math.abs(engineTech(St).atk - 0.05) < 1e-9 && St.gold === goldB4 + 100);
+      chk('v5.14 称号不重复发放', checkTitles(St).length === 0 && St.gold === goldB4 + 100);
+      ARM_ORDER.forEach(function(a){ St.barrackEnh[a] = BARRACK_ENH_MAX; });
+      chk('v5.14 天工：四营强化满阶 → 获得称号', checkTitles(St).some(function(x){ return x.id === 'tiangong'; }) && St.titles.tiangong === 1);
+      ARM_ORDER.forEach(function(a){ St.tactic[a] = TACTIC_MAX; });
+      chk('v5.14 兵圣：四阵法满级 → 获得称号', checkTitles(St).some(function(x){ return x.id === 'bingsheng'; }) && St.titles.bingsheng === 1);
+      chk('v5.14 商城：在售 16 件（宝石袋 / 国运令 上架、经验书下架）', shopOrder().length === 16 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && shopOrder().indexOf('jingyan') < 0 && !!ITEMS.jingyan);
+      St.items.gem_bag = 1; var og = useItem(St, 'gem_bag');
+      chk('v5.14 宝石袋：开出宝石进背包', og.ok === true && gemList(St).length >= 1);
+      St.items.guoyun = 1; var gyBefore = natPtsOf(St), og2 = useItem(St, 'guoyun');
+      chk('v5.14 国运令：国运点 +2', og2.ok === true && natPtsOf(St) === gyBefore + 2);
+    })();
     return errs;
   }
 
   module.exports = {
-    VERSION: '5.13', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.14', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -3414,6 +3526,7 @@
     TACTIC_MAX: TACTIC_MAX, TACTIC_STEP: TACTIC_STEP, tacticOf: tacticOf, tacticCost: tacticCost, canRaiseTactic: canRaiseTactic, raiseTactic: raiseTactic,
     SIEGE_MAX: SIEGE_MAX, SIEGE_WALL_STEP: SIEGE_WALL_STEP, SIEGE_DEF_STEP: SIEGE_DEF_STEP, siegeLvOf: siegeLvOf, siegeCost: siegeCost, siegeWallCut: siegeWallCut, canUpSiege: canUpSiege, upSiege: upSiege,
     codexFamousN: codexFamousN, codexBonus: codexBonus, codexEquipN: codexEquipN,
+    TITLES: TITLES, titleOf: titleOf, checkTitles: checkTitles, titleBonus: titleBonus, titleList: titleList, shopOrder: shopOrder, SHOP_HIDE: SHOP_HIDE,
     NAT_POLICIES: NAT_POLICIES, NAT_MAX: NAT_MAX, natPolicy: natPolicy, natOf: natOf, natPtsOf: natPtsOf, canUpNat: canUpNat, upNat: upNat,
     TAX_CD: TAX_CD, CITY_TAX: CITY_TAX, cityTaxBase: cityTaxBase, govOf: govOf, govCityOf: govCityOf, taxYield: taxYield, taxInfo: taxInfo,
     canAppointGov: canAppointGov, appointGov: appointGov, unappointGov: unappointGov, collectTax: collectTax, recruitSecsOf: recruitSecsOf,
