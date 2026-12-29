@@ -1,0 +1,2 @@
+/* 全局样式在 pages/index/index.wxss（单页应用） */
+page { background: #f3eee1; }

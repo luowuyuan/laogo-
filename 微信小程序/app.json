@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "帝王三国",
+    "navigationBarBackgroundColor": "#f3eee1",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f3eee1",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

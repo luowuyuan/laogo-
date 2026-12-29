@@ -1,0 +1,623 @@
+<!-- 帝王三国 · 单机文字版（微信小程序）主页面 -->
+<view class="wrap">
+
+  <!-- ================= 开局：定名号 + 择国 ================= -->
+  <block wx:if="{{!started}}">
+    <view class="panel start">
+      <view class="brand">帝王三国 · 起兵</view>
+      <view class="hint">汉室倾颓，群雄并起。定名号，择一国，逐鹿天下。</view>
+      <view class="strow">
+        <text class="lb">君主名号</text>
+        <input class="ipt" maxlength="8" placeholder="无名（最多 8 字）" value="{{start.name}}" bindinput="onNameInput" />
+      </view>
+      <view class="h3">择一国而事</view>
+      <view class="natgrid">
+        <view wx:for="{{start.nations}}" wx:key="name" class="nat {{item.on ? 'on' : ''}}" data-act="pickNation" data-v="{{item.name}}" bindtap="onTap">
+          <view><text class="nb">{{item.name}}</text> <text class="tag">{{item.full}}</text></view>
+          <view class="small">{{item.cap}} · 45 城 · 名将 {{item.fam}}</view>
+          <view class="small fh">{{item.fh}}</view>
+        </view>
+      </view>
+      <view class="ops" style="margin-top:10rpx"><view class="btn acc big" bindtap="startGo">▶ 以此名号起兵</view></view>
+    </view>
+  </block>
+
+  <!-- ================= 游戏中 ================= -->
+  <block wx:else>
+    <view class="top">
+      <text class="brand">帝王三国</text>
+      <text class="h1">乱世起兵 · 逐鹿天下</text>
+      <text class="stamp">单机</text>
+    </view>
+
+    <!-- 资源条 -->
+    <view class="resbar">
+      <text class="sep">君主 <text class="b">{{res.ruler}}</text></text>
+      <text class="tag">{{res.nation}}</text>
+      <text>Lv{{res.lv}}</text>
+      <text>声望 {{res.rep}}</text>
+      <text class="pp">带甲 {{res.troops}}</text>
+      <text class="fd">粮 {{res.food}}<text class="inc"> {{res.foodInc}}/秒</text></text>
+      <text class="cu">铜 {{res.copper}}<text class="inc"> {{res.copperInc}}/秒</text></text>
+      <text class="au">金 {{res.gold}}<text wx:if="{{res.goldInc}}" class="inc"> {{res.goldInc}}</text></text>
+      <text class="btn xs" data-act="save" bindtap="onTap">存档</text>
+      <text class="btn xs" data-act="load" bindtap="onTap">读档</text>
+      <text class="btn xs red" data-act="reset" bindtap="onTap">重开</text>
+    </view>
+
+    <!-- 页签 -->
+    <view class="tabs">
+      <view class="tab {{tab === 'fief' ? 'on' : ''}}" data-act="tab" data-v="fief" bindtap="onTap">封地</view>
+      <view class="tab {{tab === 'tech' ? 'on' : ''}}" data-act="tab" data-v="tech" bindtap="onTap">科技</view>
+      <view class="tab {{tab === 'barrack' ? 'on' : ''}}" data-act="tab" data-v="barrack" bindtap="onTap">兵营</view>
+      <view class="tab {{tab === 'gen' ? 'on' : ''}}" data-act="tab" data-v="gen" bindtap="onTap">武将<text wx:if="{{res.captiveN}}" class="dot"></text></view>
+      <view class="tab {{tab === 'bag' ? 'on' : ''}}" data-act="tab" data-v="bag" bindtap="onTap">背包</view>
+      <view class="tab {{tab === 'shop' ? 'on' : ''}}" data-act="tab" data-v="shop" bindtap="onTap">商城</view>
+      <view class="tab {{tab === 'map' ? 'on' : ''}}" data-act="tab" data-v="map" bindtap="onTap">地图</view>
+      <view class="tab {{tab === 'exp' ? 'on' : ''}}" data-act="tab" data-v="exp" bindtap="onTap">出征</view>
+    </view>
+
+    <scroll-view class="main" scroll-y enable-flex>
+
+      <!-- ============ 封地 ============ -->
+      <block wx:if="{{tab === 'fief' && fief}}">
+        <view class="panel">
+          <view class="h2">主城封地 · 书院与四大兵营</view>
+          <view class="chips">
+            <view wx:for="{{fief.tabs}}" wx:key="i" class="chip {{item.on ? 'on' : ''}}" data-act="fiefbtn" data-v="{{item.i}}" bindtap="onTap">{{item.label}}</view>
+          </view>
+          <view class="h3">{{fief.cityLine}}</view>
+          <view class="fiefgrid">
+            <view wx:for="{{fief.slots}}" wx:key="i" class="plot {{item.cls}} {{item.sel ? 'sel' : ''}}" data-act="slot" data-v="{{item.i}}" bindtap="onTap">
+              <view class="idx">{{item.circ}}</view>
+              <view class="nm">{{item.name}} <text wx:if="{{item.lv}}" class="lv">{{item.lv}}</text></view>
+              <view class="ef">{{item.effect}}</view>
+            </view>
+          </view>
+          <view class="opbox">
+            <block wx:if="{{fief.op.mode === 'job'}}">
+              <view class="b">{{fief.op.head}} · {{fief.op.text}}</view>
+              <view class="row"><view class="pbar"><view class="pfill" style="width:{{fief.op.pct}}%"></view></view><text class="small">余 {{fief.op.left}}</text></view>
+            </block>
+            <block wx:elif="{{fief.op.mode === 'empty'}}">
+              <view class="b">{{fief.op.head}}</view>
+              <view class="ops">
+                <view wx:for="{{fief.op.builds}}" wx:key="t" class="btn sm {{item.can ? '' : 'dis'}}" data-act="build" data-v="{{item.t}}" bindtap="onTap">{{item.name}}（{{item.cost}}）</view>
+              </view>
+              <view wx:if="{{fief.op.jobNote}}" class="warn">{{fief.op.jobNote}}</view>
+            </block>
+            <block wx:else>
+              <view class="b">{{fief.op.head}}</view>
+              <view class="hint">{{fief.op.desc}}</view>
+              <view class="hint">{{fief.op.effect}}</view>
+              <view class="ops">
+                <view wx:if="{{fief.op.showUp}}" class="btn sm {{fief.op.up.can ? '' : 'dis'}}" data-act="up" bindtap="onTap">升级 → Lv{{fief.op.up.next}}（{{fief.op.up.cost}}·立即完成）</view>
+                <view wx:if="{{fief.op.showDm}}" class="btn sm red" data-act="demolish" bindtap="onTap">拆除（返还 {{fief.op.dmRefund}} 铜·立即）</view>
+              </view>
+              <view wx:if="{{fief.op.upReason}}" class="warn">不能升级：{{fief.op.upReason}}</view>
+              <view wx:if="{{fief.op.jobNote}}" class="warn">{{fief.op.jobNote}}</view>
+            </block>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h2">工程</view>
+          <view wx:if="{{!fief.jobs.length}}" class="hint">（全部空闲）</view>
+          <view wx:for="{{fief.jobs}}" wx:key="i" class="item">
+            <text class="grow">▶ {{item.text}}</text>
+            <view class="pbar"><view class="pfill" style="width:{{item.pct}}%"></view></view>
+            <text class="small">余 {{item.left}}</text>
+          </view>
+        </view>
+      </block>
+
+      <!-- ============ 科技 ============ -->
+      <block wx:if="{{tab === 'tech' && tech}}">
+        <view class="panel">
+          <view class="h2">科技</view>
+          <view wx:if="{{tech.sl > 0}}" class="hint">书院 Lv{{tech.sl}} · 点【研究】立即升级（耗铜粮，受书院等级限制）</view>
+          <view wx:if="{{tech.researching}}" class="item">
+            <text class="grow">▶ {{tech.researching.name}} → Lv{{tech.researching.next}}</text>
+            <view class="pbar"><view class="pfill" style="width:{{tech.researching.pct}}%"></view></view>
+            <text class="small">余 {{tech.researching.left}}</text>
+          </view>
+          <view wx:for="{{tech.rows}}" wx:key="k" class="rowline {{item.maxed ? 'done' : ''}}">
+            <view class="grow">
+              <view><text class="nm">{{item.name}}</text> <text class="tag">{{item.kind}}</text> <text class="small">Lv{{item.cur}}</text></view>
+              <view class="small">{{item.eff}} · {{item.costText}}</view>
+            </view>
+            <view wx:if="{{item.maxed}}" class="tag">满级</view>
+            <view wx:else class="btn sm {{item.can ? '' : 'dis'}}" data-act="research" data-v="{{item.k}}" bindtap="onTap">研究</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- ============ 兵营 ============ -->
+      <block wx:if="{{tab === 'barrack' && barrack}}">
+        <view class="panel">
+          <view class="h2">兵营 · 黄金强化</view>
+          <view class="small">四大兵营可用黄金强化本系兵种基础属性：每阶 攻/防/血 各 +10%，上限 20 阶；黄金逐阶 ×1.3。</view>
+          <view wx:for="{{barrack.barracks}}" wx:key="arm" class="rowline">
+            <view class="grow">
+              <view><text class="nm">{{item.name}}</text> <text>Lv{{item.lv}}</text> <text class="small"> 可招 {{item.tierText}}</text></view>
+              <view class="small">{{item.enhText}}</view>
+              <view wx:if="{{!item.canEnh}}" class="small">{{item.enhReason}}</view>
+            </view>
+            <view class="btn sm au {{item.canEnh ? '' : 'dis'}}" data-act="benh" data-v="{{item.arm}}" bindtap="onTap">强化（{{item.enhCost}}金）</view>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h3">募兵（铜/粮排队招募：每 10 兵 1 秒、至少 10 秒，到时入伍；队列最多 8 批，可取消全额返还）</view>
+          <view wx:for="{{barrack.units}}" wx:key="u" class="rowline {{item.locked ? 'done' : ''}}">
+            <view class="grow">
+              <view><text class="nm">{{item.u}}</text> <text class="tag">{{item.type}}{{item.tier}}阶</text> <text class="small">{{item.unlock}}</text></view>
+              <view class="small">铜{{item.cu}}/粮{{item.fd}} 每兵</view>
+            </view>
+            <view class="btn sm {{item.can ? '' : 'dis'}}" data-act="recruit" data-v="{{item.u}}" bindtap="onTap">招100</view>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h2">新兵入伍</view>
+          <view wx:if="{{!barrack.q.length}}" class="hint">（点上方【招100】排队招募，到时入伍）</view>
+          <view wx:for="{{barrack.q}}" wx:key="i" class="item">
+            <text class="grow">▶ {{item.text}}</text>
+            <view class="pbar"><view class="pfill" style="width:{{item.pct}}%"></view></view>
+            <text class="small">余 {{item.left}}</text>
+            <view class="btn xs" data-act="cancel" data-v="{{item.i}}" bindtap="onTap">取消</view>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h2">兵池 · {{barrack.popText}}</view>
+          <view wx:if="{{!barrack.army.length}}" class="hint">（无兵）</view>
+          <view wx:for="{{barrack.army}}" wx:key="unit" class="rowline">
+            <view class="grow">
+              <view><text class="nm">{{item.unit}}</text> <text>可战 {{item.count}}</text></view>
+              <view class="small">伤 {{item.wounded}} · 在外 {{item.marching}}</view>
+            </view>
+            <view class="ops">
+              <view wx:if="{{item.canTreat}}" class="btn sm {{item.treatOk ? '' : 'dis'}}" data-act="treat" data-v="{{item.unit}}" bindtap="onTap">疗伤（{{item.treatCost}}铜）</view>
+              <block wx:if="{{item.canDis}}">
+                <view class="btn sm red" data-act="dismissTroop" data-v="{{item.unit}}" data-amt="100" bindtap="onTap">遣散{{item.dis100}}</view>
+                <view class="btn sm red" data-act="dismissTroop" data-v="{{item.unit}}" data-amt="all" bindtap="onTap">全遣</view>
+              </block>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- ============ 武将 · 酒馆 ============ -->
+      <block wx:if="{{tab === 'gen' && gen}}">
+        <view class="panel {{gen.captives.length ? 'capbox' : ''}}">
+          <view class="h2">俘虏营（{{gen.captives.length}}）<text wx:if="{{gen.captives.length}}" class="tag no"> 待劝降</text></view>
+          <view wx:if="{{!gen.captives.length}}" class="hint">战场上打光敌将队伍（阵擒），或攻破名将驻守的城池，有机会将敌将押入此营；之后点【劝降】用铜钱招揽：失败一次归心 +15%，成功率逐次提高。</view>
+          <view wx:for="{{gen.captives}}" wx:key="id" class="rowline">
+            <view class="grow">
+              <view>
+                <text wx:if="{{item.famous}}" class="tag bt">名将</text>
+                <text class="nm"> {{item.name}}</text>
+                <text class="tag">Lv{{item.lv}}</text>
+                <text class="tag bt">成长 {{item.growth}}</text>
+                <text wx:if="{{item.tame}}" class="tag no">归心已动 {{item.tame}} 次</text>
+              </view>
+              <view class="small">武 {{item.wu}} ｜ 智 {{item.zhi}} ｜ 统 {{item.tong}} ｜ 被俘：{{item.from}}</view>
+              <view class="small">劝降成功率 <text class="ok-t">{{item.rate}}%</text> · 每次耗铜 {{item.cost}}<text wx:if="{{!item.can}}"> · <text class="bad-t">{{item.reason}}</text></text></view>
+            </view>
+            <view class="ops capops">
+              <view class="btn sm acc {{item.can ? '' : 'dis'}}" data-act="persuade" data-v="{{item.id}}" bindtap="onTap">劝降</view>
+              <view class="btn xs red" data-act="releasecap" data-v="{{item.id}}" bindtap="onTap">释放</view>
+            </view>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h2">武将（{{gen.cap}} 上限）</view>
+          <view wx:if="{{gen.pending.length}}" class="opbox">
+            <view class="b">★ 待招名将</view>
+            <view wx:for="{{gen.pending}}" wx:key="name" class="rowline">
+              <view class="grow"><view><text class="nm">{{item.name}}</text> <text class="small">{{item.city}} ｜ 成长{{item.growth}} 武{{item.wu}} 智{{item.zhi}} 统{{item.tong}}</text></view></view>
+              <view class="btn sm {{item.can ? '' : 'dis'}}" data-act="claimfamous" data-v="{{item.name}}" bindtap="onTap">招入</view>
+            </view>
+          </view>
+          <view wx:for="{{gen.list}}" wx:key="id" class="gcard">
+            <view>
+              <text wx:if="{{item.famous}}" class="tag bt">名将</text>
+              <text class="nm"> {{item.name}}</text>
+              <text> Lv{{item.lv}} </text>
+              <text wx:if="{{item.bt > 0}}" class="tag bt">突破{{item.bt}}阶</text>
+              <text class="tag">成长 {{item.growth}}</text>
+              <text class="small"> 战力 {{item.power}} </text>
+              <text class="tag {{item.stateCls}}">{{item.state}}</text>
+            </view>
+            <view class="small">武 {{item.wu}} ｜ 智 {{item.zhi}} ｜ 统 {{item.tong}} ｜ 统兵 {{item.capacity}} ｜ 经验 {{item.exp}}/{{item.expNeed}}<text wx:if="{{item.luck}}"> ｜ 祝福 {{item.luck}}</text></view>
+            <view class="small">带兵：{{item.teamTxt}}<text wx:if="{{item.re}}" class="gold-t"> ｜ 转生 {{item.re}} 次（全部成长 {{item.reMult}}）</text></view>
+            <view class="small">装备：<text wx:for="{{item.equips}}" wx:for-item="eq" wx:key="slot" class="{{eq.has ? 'eqon' : ''}}">{{eq.label}} {{eq.text}}　</text></view>
+            <view class="ops">
+              <view class="btn sm au {{item.canRe ? '' : 'dis'}}" data-act="rebirth" data-v="{{item.id}}" bindtap="onTap">转生（{{item.reCost}}金）</view>
+              <text class="small">等级重置Lv1 · 属性动态 ×1.5^转生次数（最高 ×3.375） · 黄金 500/1500/4500 · 最多 3 次{{item.canRe ? '' : ' · ' + item.reReason}}</text>
+            </view>
+            <view class="ops">
+              <view class="btn sm {{item.canBt ? '' : 'dis'}}" data-act="bt" data-v="{{item.id}}" bindtap="onTap">突破{{item.bt + 1}}阶（{{item.btRate}}%）</view>
+              <text class="small">需突破丹×1（有{{item.pojun}}）· 铜{{item.btCost}} · 上限 10 阶{{item.canBt ? '' : ' · ' + item.btReason}}</text>
+            </view>
+            <view class="ops">
+              <view class="btn xs {{item.bingshu > 0 ? '' : 'dis'}}" data-act="usekey" data-v="bingshu" data-gid="{{item.id}}" bindtap="onTap">兵书×{{item.bingshu}}</view>
+              <view class="btn xs {{item.jingyan > 0 ? '' : 'dis'}}" data-act="usekey" data-v="jingyan" data-gid="{{item.id}}" bindtap="onTap">经验书×{{item.jingyan}}</view>
+              <view class="btn xs {{item.xisui > 0 ? '' : 'dis'}}" data-act="usekey" data-v="xisui" data-gid="{{item.id}}" bindtap="onTap">洗髓丹×{{item.xisui}}</view>
+              <view class="btn xs red {{item.canDismiss ? '' : 'dis'}}" data-act="dismissgen" data-v="{{item.id}}" bindtap="onTap">遣散</view>
+            </view>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h2">酒馆</view>
+          <view class="ops">
+            <view class="btn sm {{gen.tavern.canRefresh ? '' : 'dis'}}" data-act="tavrefresh" bindtap="onTap">换一批（免费·≤70）</view>
+            <text class="small">{{gen.tavern.cdText}}</text>
+            <view wx:for="{{gen.tavern.ling}}" wx:key="key" class="btn sm {{item.n > 0 ? '' : 'dis'}}" data-act="useitem" data-v="{{item.key}}" bindtap="onTap">{{item.label}}</view>
+            <view class="btn sm {{gen.tavern.canDaily ? 'acc' : 'dis'}}" data-act="dailyfree" bindtap="onTap">每日试炼 · 免费求贤（{{gen.tavern.dailyLeft}}/1）</view>
+          </view>
+          <view wx:if="{{!gen.tavern.list.length}}" class="hint">（无人）</view>
+          <view wx:for="{{gen.tavern.list}}" wx:key="i" class="rowline">
+            <view class="grow">
+              <view>
+                <text class="nm">{{item.name}}</text>
+                <text wx:if="{{item.grade}}" class="tag bt"> {{item.grade}}</text>
+                <text class="tag"> {{item.cls}}</text>
+                <text class="small"> 成长{{item.growth}}</text>
+              </view>
+              <view class="small">武{{item.wu}} 智{{item.zhi}} 统{{item.tong}} · 1级统兵{{item.cap1}} · 聘金 {{item.price}} 铜</view>
+            </view>
+            <view class="btn sm {{item.can ? '' : 'dis'}}" data-act="tavhire" data-v="{{item.i}}" bindtap="onTap">招募</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- ============ 背包（装备 / 宝箱 / 道具 / 材料） ============ -->
+      <block wx:if="{{tab === 'bag' && bag}}">
+        <view wx:if="{{bag.pick}}" class="panel capbox">
+          <view class="h2">把 {{bag.pick.label}} 装备给谁？</view>
+          <view wx:if="{{!bag.pick.gens.length}}" class="hint">（麾下暂无武将）</view>
+          <view wx:for="{{bag.pick.gens}}" wx:key="id" class="rowline">
+            <view class="grow"><view><text class="nm">{{item.name}}</text></view><view class="small">{{item.cur}}{{item.can ? '' : ' · ' + item.reason}}</view></view>
+            <view class="btn sm acc {{item.can ? '' : 'dis'}}" data-act="equipgo" data-v="{{item.id}}" data-eid="{{bag.pick.eid}}" bindtap="onTap">装备</view>
+          </view>
+          <view class="ops"><view class="btn sm" data-act="bagsel" data-v="{{bag.pick.eid}}" bindtap="onTap">取消选择</view></view>
+        </view>
+        <view class="panel">
+          <view class="h2">个人背包 · 装备 {{bag.eqCount}} 件（已穿戴 {{bag.equippedCount}}）</view>
+          <view class="small">强化石 ×{{bag.stoneEnh}} ｜ 增幅石 ×{{bag.stoneAmp}} ｜ 铜 {{bag.copper}}</view>
+          <view class="small">装备：武器→武 / 铠甲→智 / 马→统；白绿蓝紫橙红 6 色，每升一色属性翻倍（白1→红32）；属性 = 基础（武6 铠4 马9）×（1+0.15×(等级−1)）× 品质（白1/绿1.5/蓝2/紫2.5/橙3/红4）×（1+0.08×强化次数）×（1+0.08×增幅重数）。</view>
+          <view class="small">强化：+1/次、上限 +15（耗强化石×1+铜）；增幅：上限 {{bag.ampMax}} 重，需强化到 +3/+6/+9/+12/+15（耗增幅石×重数+铜）。装备等级 = 掉落它的黄巾等级（最高 30）。</view>
+          <view class="small">v5.9：未穿戴装备可【分解】→ 强化石（品质 + 强化/3）与铜，紫/橙/红另返 1 增幅石；3 件同部位同品质可【合成】1 件高一品质（取最高等级，强化/增幅归零，红色封顶）。</view>
+          <view class="small">v5.10 装备词条：紫装起附 1 条（红装 2 条）——锋锐（全军士兵攻击 +2%）/ 坚守（防御 +2%）/ 铁骨（生命 +2%），穿戴后全军生效。</view>
+          <view wx:if="{{!bag.equips.length}}" class="hint">（还没有装备：去商城买宝箱开，或打黄巾、攻破城池缴获）</view>
+          <view wx:for="{{bag.equips}}" wx:key="id" class="gcard {{item.picking ? 'sel' : ''}}">
+            <view>
+              <text class="teq q{{item.q}}">{{item.qname}}</text>
+              <text class="nm"> {{item.name}}</text>
+              <text class="tag">Lv{{item.lv}}</text>
+              <text class="tag">{{item.slotName}}</text>
+              <text wx:if="{{item.enh}}" class="tag bt">+{{item.enh}}</text>
+              <text wx:if="{{item.amp}}" class="tag no">增幅{{item.amp}}重</text>
+              <text wx:if="{{item.affix}}" class="tag bt">词条·{{item.affix}}</text>
+              <text wx:if="{{item.equipped}}" class="tag ok">{{item.ownerName}} 穿戴中</text>
+            </view>
+            <view class="small">武 +{{item.wu}} ｜ 智 +{{item.zhi}} ｜ 统 +{{item.tong}}</view>
+            <view class="ops">
+              <view wx:if="{{item.equipped}}" class="btn sm" data-act="unequip" data-v="{{item.id}}" bindtap="onTap">卸下</view>
+              <view wx:else class="btn sm acc" data-act="bagsel" data-v="{{item.id}}" bindtap="onTap">{{item.picking ? '取消选择' : '装备给…'}}</view>
+              <view class="btn sm acc {{item.canEnh ? '' : 'dis'}}" data-act="enh" data-v="{{item.id}}" bindtap="onTap">{{item.enhBtn}}（石{{item.enhStone}}·铜{{item.enhCopper}}）</view>
+              <view class="btn sm {{item.canAmp ? 'acc' : 'dis'}}" data-act="amp" data-v="{{item.id}}" bindtap="onTap">{{item.ampBtn}}（石{{item.ampStone}}·铜{{item.ampCopper}}）</view>
+              <view wx:if="{{item.canDrop}}" class="btn sm red" data-act="dropequip" data-v="{{item.id}}" bindtap="onTap">丢弃</view>
+              <view wx:if="{{item.canDecon}}" class="btn sm" data-act="deeq" data-v="{{item.id}}" bindtap="onTap">{{item.deconBtn}}</view>
+              <view wx:if="{{item.canCombine}}" class="btn sm acc" data-act="combine" data-slot="{{item.combineSlot}}" data-q="{{item.combineQ}}" bindtap="onTap">{{item.combineBtn}}</view>
+            </view>
+            <view wx:if="{{!item.canEnh}}" class="small">{{item.enhReason}}</view>
+            <view wx:if="{{!item.canAmp}}" class="small">{{item.ampReason}}</view>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h2">背包物品</view>
+          <view wx:if="{{!bag.items.length}}" class="hint">（空）</view>
+          <view wx:for="{{bag.items}}" wx:key="k" class="rowline">
+            <view class="grow"><view><text class="nm">{{item.name}}</text> ×{{item.n}}</view><view class="small">{{item.desc}}</view></view>
+            <view wx:if="{{item.use}}" class="btn sm acc" data-act="useitem" data-v="{{item.k}}" bindtap="onTap">{{item.chest ? '打开' : '使用'}}</view>
+            <view wx:else class="btn sm red" data-act="dropitem" data-v="{{item.k}}" data-n="1" bindtap="onTap">丢1</view>
+            <view wx:if="{{item.n > 1}}" class="btn sm red" data-act="dropitem" data-v="{{item.k}}" data-n="all" bindtap="onTap">全丢</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- ============ 商城 ============ -->
+      <block wx:if="{{tab === 'shop' && shop}}">
+        <view class="panel">
+          <view class="h2">商城 · 黄金 {{shop.gold}}</view>
+          <view wx:for="{{shop.items}}" wx:key="k" class="rowline">
+            <view class="grow">
+              <view><text class="nm">{{item.name}}</text> <text class="gold-t"> {{item.price}} 黄金</text> <text wx:if="{{item.extra}}" class="tag"> {{item.extra}}</text></view>
+              <view class="small">{{item.desc}}</view>
+            </view>
+            <view class="btn sm {{item.can ? '' : 'dis'}}" data-act="buy" data-v="{{item.k}}" bindtap="onTap">购买</view>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h2">道具仓库</view>
+          <view wx:if="{{!shop.inv.length}}" class="hint">（空）</view>
+          <view wx:for="{{shop.inv}}" wx:key="k" class="rowline">
+            <view class="grow">
+              <view><text class="nm">{{item.name}}</text> ×{{item.n}}</view>
+              <view class="small">{{item.desc}}</view>
+            </view>
+            <view wx:if="{{item.use}}" class="btn sm" data-act="useitem" data-v="{{item.k}}" bindtap="onTap">使用</view>
+            <text wx:else class="small">{{item.hint}}</text>
+          </view>
+          <view class="small" style="margin-top:6rpx">{{shop.buffText}}</view>
+        </view>
+      </block>
+
+      <!-- ============ 大地图 ============ -->
+      <block wx:if="{{tab === 'map' && map}}">
+        <view class="panel">
+          <view class="h2">大地图</view>
+          <view class="small">{{map.head}}</view>
+          <view class="small">{{map.empire.progress}} ｜ 第 {{map.empire.cycle}} 周目</view>
+          <view wx:if="{{map.empire.won}}" class="ops"><view class="btn acc" data-act="newcycle" bindtap="onTap">开新朝 → 下一周目</view></view>
+          <view class="ops">
+            <text class="small">改换门庭（{{map.change.cost}}黄金，率城改旗，{{map.change.busy ? '部队在外不可换' : '可换'}}）：</text>
+            <view wx:for="{{map.change.opts}}" wx:key="n" class="btn xs {{item.can ? '' : 'dis'}}" data-act="changeprep" data-v="{{item.n}}" bindtap="onTap">{{item.n}}</view>
+          </view>
+          <view class="chips">
+            <view wx:for="{{map.chips}}" wx:key="key" class="chip {{item.on ? 'on' : ''}} {{item.mine ? 'mine' : ''}}" data-act="mapnation" data-v="{{item.key}}" bindtap="onTap">{{item.label}}</view>
+          </view>
+          <!-- 资源点分组 -->
+          <block wx:if="{{map.mode === 'res'}}">
+            <view class="small">{{map.res.hint}}</view>
+            <view class="pager">
+              <view class="btn sm {{map.res.pager.prevOff ? 'dis' : ''}}" data-act="mappage" data-v="-1" bindtap="onTap">◀ 上一页</view>
+              <text>{{map.res.pager.label}}</text>
+              <view class="btn sm {{map.res.pager.nextOff ? 'dis' : ''}}" data-act="mappage" data-v="1" bindtap="onTap">下一页 ▶</view>
+            </view>
+            <view wx:for="{{map.res.list}}" wx:key="id" class="rowline">
+              <view class="grow">
+                <view>{{item.text}} <text class="small">{{item.owned ? '· 已占领' : '· 黄巾流寇'}}</text></view>
+                <view class="small {{item.owned ? 'ok-t' : ''}}">{{item.rate}}</view>
+              </view>
+              <view wx:if="{{!item.owned}}" class="btn sm acc" data-act="expres" data-v="{{item.id}}" bindtap="onTap">夺取</view>
+            </view>
+          </block>
+          <!-- 国家城池分组 -->
+          <block wx:else>
+            <view class="h3">{{map.city.name}}</view>
+            <view class="pager">
+              <view class="btn sm {{map.city.pager.prevOff ? 'dis' : ''}}" data-act="mappage" data-v="-1" bindtap="onTap">◀ 上一页</view>
+              <text>{{map.city.pager.label}}</text>
+              <view class="btn sm {{map.city.pager.nextOff ? 'dis' : ''}}" data-act="mappage" data-v="1" bindtap="onTap">下一页 ▶</view>
+            </view>
+            <view wx:for="{{map.city.list}}" wx:key="c" class="rowline {{item.sel ? 'sel' : ''}}">
+              <view class="grow">
+                <view>
+                  <text wx:if="{{item.mine}}" class="tag ok">我军</text>
+                  <text wx:if="{{item.mine}}"> </text>
+                  <text class="nm">{{item.n}}</text>
+                  <text wx:if="{{item.mg}}" class="tag bt"> ★名将 {{item.mg}}</text>
+                </view>
+                <view class="small">{{item.meta}}</view>
+              </view>
+              <view class="ops">
+                  <view class="btn xs" data-act="mapcity" data-v="{{item.c}}" bindtap="onTap">{{item.sel ? '已选' : '查看'}}</view>
+                  <block wx:if="{{item.mine}}">
+                  <text wx:if="{{item.hasFief}}" class="tag ok">主城</text>
+                </block>
+                <view wx:else class="btn xs acc" data-act="expsiege" data-v="{{item.c}}" bindtap="onTap">攻城</view>
+              </view>
+            </view>
+            <view wx:if="{{map.city.detail}}" class="opbox">
+              <view class="b">{{map.city.detail.title}}</view>
+              <view class="small">{{map.city.detail.gar}}</view>
+              <view class="small">驻将：{{map.city.detail.mg}}</view>
+              <view class="ops">
+                <text wx:if="{{map.city.detail.mine}}" class="tag ok">我军城池</text>
+                <view wx:else class="btn acc" data-act="expsiege" data-v="{{map.city.detail.c}}" bindtap="onTap">出征攻城 · {{map.city.detail.n}}</view>
+              </view>
+            </view>
+          </block>
+          <!-- 成就 -->
+          <view class="h3">成就 {{map.ach.doneN}} / {{map.ach.total}}</view>
+          <view wx:for="{{map.ach.list}}" wx:key="id" class="rowline">
+            <view class="grow">
+              <view><text class="{{item.done ? 'ok-t' : ''}}">{{item.done ? '✔ ' : '○ '}}{{item.name}}</text></view>
+              <view class="small">{{item.desc}} · 奖 {{item.gold}} 金</view>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- ============ 出征 ============ -->
+      <block wx:if="{{tab === 'exp' && exp}}">
+        <view class="panel">
+          <view class="h2">出征</view>
+          <view class="h3">出征即开战（无行军耗时）</view>
+          <view wx:if="{{!exp.marching.length}}" class="hint">（点下方目标 → 选队伍 → 立刻进场）</view>
+          <view wx:for="{{exp.marching}}" wx:key="id" class="item">
+            <view class="grow">
+              <view>▶ {{item.label}}</view>
+              <view class="small">{{item.who}}</view>
+            </view>
+            <view class="pbar"><view class="pfill" style="width:{{item.pct}}%"></view></view>
+            <text class="small">余 {{item.left}}</text>
+          </view>
+
+          <!-- 按队伍出征：先选队伍（或新建 / 编辑），再出发 -->
+          <view wx:if="{{exp.form}}" class="opbox">
+            <view class="b">目标：{{exp.form.target}}</view>
+            <view wx:if="{{exp.form.intel}}" class="small">战前情报 · {{exp.form.intel}}</view>
+
+            <block wx:if="{{exp.form.mode === 'pick'}}">
+              <view class="h3">选择队伍（一队最多 5 将；兵种与目标兵力配一次即存，之后每次出征按队伍走、按兵池自动补兵）</view>
+              <view wx:if="{{!exp.form.armies.length}}" class="hint">（还没有队伍，点下面【＋ 新建队伍】编一支）</view>
+              <view wx:for="{{exp.form.armies}}" wx:key="id" class="squad">
+                <view><text class="nm">{{item.name}}</text> <text class="tag">{{item.n}}/5 将</text> <text class="small {{item.can ? 'ok-t' : 'warn'}}">{{item.stateTxt}}</text></view>
+                <view class="small">{{item.summary}}</view>
+                <view class="ops">
+                  <view class="btn sm acc {{item.can ? '' : 'dis'}}" data-act="armygo" data-v="{{item.id}}" bindtap="onTap">▶ 以此队出征（即刻开战）</view>
+                  <view class="btn sm" data-act="armyedit" data-v="{{item.id}}" bindtap="onTap">编队</view>
+                  <view class="btn sm red" data-act="armydel" data-v="{{item.id}}" bindtap="onTap">解散</view>
+                </view>
+              </view>
+              <view class="ops" style="margin-top:8rpx">
+                <view class="btn acc" data-act="armynew" bindtap="onTap">＋ 新建队伍</view>
+                <view class="btn" data-act="back" bindtap="onTap">返回目标列表</view>
+              </view>
+            </block>
+
+            <block wx:else>
+              <view class="h3">{{exp.form.name}}（{{exp.form.squads.length}} / 5）· 配好后自动保存，下次直接按此队出征</view>
+              <view wx:if="{{!exp.form.squads.length}}" class="hint">（空队：从下面【可编入的武将】里加人）</view>
+              <view wx:for="{{exp.form.squads}}" wx:key="idx" class="squad">
+                <view><text class="nm">{{item.title}}</text> Lv{{item.lv}} 武{{item.wu}} 智{{item.zhi}}<text wx:if="{{item.bt > 0}}" class="tag bt"> 突{{item.bt}}</text> <text class="small">统兵 {{item.cap}} · {{item.state}}</text></view>
+                <view class="row"><view class="pbar"><view class="pfill" style="width:{{item.pct}}%"></view></view><text class="small">实带 {{item.have}} / 上限 {{item.cap}}</text><text class="tag {{item.full ? 'ok' : 'no'}}">{{item.full ? '满编' : ('缺 ' + item.lack)}}</text></view>
+                <view class="small">目标兵 {{item.count}} ｜ 兵池可战 {{item.unit}} ×{{item.poolN}}</view>
+                <view wx:if="{{item.tip}}" class="warn">{{item.tip}}</view>
+                <view class="ops">
+                  <view class="btn xs" data-act="funit" data-v="{{item.idx}}" data-dir="-1" bindtap="onTap">◀</view>
+                  <text>{{item.unit}}<text class="small"> 移速{{item.mov}}</text></text>
+                  <view class="btn xs" data-act="funit" data-v="{{item.idx}}" data-dir="1" bindtap="onTap">▶</view>
+                  <view class="btn xs" data-act="fnum" data-v="{{item.idx}}" data-amt="-500" bindtap="onTap">−500</view>
+                  <view class="btn xs" data-act="fnum" data-v="{{item.idx}}" data-amt="-100" bindtap="onTap">−100</view>
+                  <view class="btn xs" data-act="fnum" data-v="{{item.idx}}" data-amt="100" bindtap="onTap">＋100</view>
+                  <view class="btn xs" data-act="fnum" data-v="{{item.idx}}" data-amt="500" bindtap="onTap">＋500</view>
+                  <view class="btn xs" data-act="fnum" data-v="{{item.idx}}" data-amt="max" bindtap="onTap">满编</view>
+                  <view class="btn xs red" data-act="frm" data-v="{{item.idx}}" bindtap="onTap">移出</view>
+                </view>
+              </view>
+              <view class="ops" style="margin-top:8rpx">
+                <view class="btn acc" data-act="armyrefill" bindtap="onTap">♻ 目标一键设满（全队按统兵上限）</view>
+                <view class="btn" data-act="armyback" bindtap="onTap">◀ 返回队伍列表</view>
+                <view wx:if="{{exp.form.squads.length}}" class="btn red" data-act="formclear" bindtap="onTap">清空队伍</view>
+              </view>
+              <view class="h3">可编入的武将</view>
+              <view wx:if="{{!exp.form.free.length}}" class="hint">（无）</view>
+              <view wx:for="{{exp.form.free}}" wx:key="id" class="rowline">
+                <text class="grow">{{item.famous ? '★ ' : ''}}{{item.text}}</text>
+                <view class="btn xs {{exp.form.full ? 'dis' : ''}}" data-act="addgen" data-v="{{item.id}}" bindtap="onTap">编入</view>
+              </view>
+            </block>
+          </view>
+
+          <!-- 目标列表 -->
+          <block wx:if="{{!exp.form}}">
+            <view class="subtabs">
+              <view class="sub {{exp.sub === 'bandit' ? 'on' : ''}}" data-act="exptab" data-v="bandit" bindtap="onTap">黄巾贼 · 自选等级</view>
+              <view class="sub {{exp.sub === 'city' ? 'on' : ''}}" data-act="exptab" data-v="city" bindtap="onTap">攻城 · 分国分页</view>
+              <view class="sub {{exp.sub === 'resource' ? 'on' : ''}}" data-act="exptab" data-v="resource" bindtap="onTap">资源点 · 分页</view>
+            </view>
+
+            <!-- 黄巾：v5.4 无上限单页，上=倒退 / 下=加 1 级 -->
+            <block wx:if="{{exp.sub === 'bandit' && exp.bandit}}">
+              <view class="blv">
+                <view class="btn sm {{exp.bandit.canDown ? '' : 'dis'}}" data-act="banditlv" data-v="-1" bindtap="onTap">▲ 上（−1 级）</view>
+                <view class="blvcur">黄巾 <text class="lvnum">{{exp.bandit.lv}}</text> 级</view>
+                <view class="btn sm acc" data-act="banditlv" data-v="1" bindtap="onTap">下（+1 级）▼</view>
+              </view>
+              <view class="small">{{exp.bandit.lvText}}</view>
+              <view class="small">{{exp.bandit.dropText}}</view>
+              <view class="bmatrix">
+                <view wx:for="{{exp.bandit.cells}}" wx:key="i" class="bcellx {{item.cls}} {{item.sel ? 'sel' : ''}}" data-act="bandit" data-v="{{item.i}}" bindtap="onTap">{{item.name}}<text wx:if="{{item.loot}}" class="dl">◆</text></view>
+              </view>
+              <view wx:if="{{exp.bandit.sel}}" class="opbox">
+                <view class="b">{{exp.bandit.sel.title}} <text wx:if="{{exp.bandit.sel.loot}}" class="gold-t">◆ 携宝</text></view>
+                <view class="small">{{exp.bandit.sel.gar}}</view>
+                <view class="small">战前情报 · {{exp.bandit.sel.intel}}</view>
+                <view class="ops"><view class="btn acc" data-act="expbandit" data-v="{{exp.bandit.sel.idx}}" bindtap="onTap">征讨（即刻开战）</view></view>
+              </view>
+              <view wx:else class="hint">（点选营地；等级 1–30 级，上=倒退 1 级，下=加 1 级）</view>
+              <view class="opbox">
+                <view class="b">黄巾天公营（Boss）</view>
+                <view class="small">{{exp.bandit.boss.text}}</view>
+                <view class="ops"><view class="btn acc" data-act="expboss" bindtap="onTap">挑战天公营（即刻开战）</view></view>
+              </view>
+            </block>
+
+            <!-- 攻城列表 -->
+            <block wx:if="{{exp.sub === 'city' && exp.city}}">
+              <view class="chips">
+                <view wx:for="{{exp.city.chips}}" wx:key="key" class="chip {{item.on ? 'on' : ''}}" data-act="cityfilter" data-v="{{item.key}}" bindtap="onTap">{{item.label}}</view>
+              </view>
+              <view class="h3">{{exp.city.name}}</view>
+              <view class="pager">
+                <view class="btn sm {{exp.city.pager.prevOff ? 'dis' : ''}}" data-act="citypage" data-v="-1" bindtap="onTap">◀ 上一页</view>
+                <text>{{exp.city.pager.label}}</text>
+                <view class="btn sm {{exp.city.pager.nextOff ? 'dis' : ''}}" data-act="citypage" data-v="1" bindtap="onTap">下一页 ▶</view>
+              </view>
+              <view wx:for="{{exp.city.list}}" wx:key="c" class="rowline">
+                <view class="grow"><view>{{item.text}}<text wx:if="{{item.mg}}" class="tag bt"> ★名将 {{item.mg}}</text></view></view>
+                <view class="btn sm" data-act="expsiege" data-v="{{item.c}}" bindtap="onTap">攻城</view>
+              </view>
+            </block>
+
+            <!-- 资源点列表 -->
+            <block wx:if="{{exp.sub === 'resource' && exp.resource}}">
+              <view class="small">{{exp.resource.hint}}</view>
+              <view class="h3">{{exp.resource.name}}</view>
+              <view class="pager">
+                <view class="btn sm {{exp.resource.pager.prevOff ? 'dis' : ''}}" data-act="respage" data-v="-1" bindtap="onTap">◀ 上一页</view>
+                <text>{{exp.resource.pager.label}}</text>
+                <view class="btn sm {{exp.resource.pager.nextOff ? 'dis' : ''}}" data-act="respage" data-v="1" bindtap="onTap">下一页 ▶</view>
+              </view>
+              <view wx:for="{{exp.resource.list}}" wx:key="id" class="rowline">
+                <text class="grow">{{item.text}}</text>
+                <view class="btn sm" data-act="expres" data-v="{{item.id}}" bindtap="onTap">夺取</view>
+              </view>
+            </block>
+          </block>
+        </view>
+
+        <view wx:if="{{exp.outcome}}" class="panel">
+          <view class="h3">最近战果</view>
+          <view><text class="nm">{{exp.outcome.title}}</text> —— <text class="{{exp.outcome.win ? 'ok-t' : 'bad-t'}}">{{exp.outcome.win ? '★ 胜' : '✕ 败'}}</text> <text class="small">{{exp.outcome.meta}}</text></view>
+          <view wx:for="{{exp.outcome.lines}}" wx:key="*this" class="small">{{item}}</view>
+        </view>
+
+        <view class="panel">
+          <view class="h3">编年</view>
+          <view class="logbox">
+            <view wx:for="{{exp.log}}" class="logline {{item.c}}">{{item.t}}</view>
+          </view>
+        </view>
+      </block>
+    </scroll-view>
+  </block>
+
+  <!-- ================= 战斗（整屏实景） ================= -->
+  <view wx:if="{{battle}}" class="battle-ov">
+    <view class="b-top">
+      <view class="b-title">{{battle.title}}</view>
+      <view class="b-hud">
+        <text class="atk">{{battle.atkText}}</text>
+        <text class="def">{{battle.defText}}</text>
+        <text class="tick">{{battle.tickText}}</text>
+      </view>
+    </view>
+    <canvas type="2d" id="bcanvas" class="bcanvas" style="width:100%;height:{{battle.canvasH}}px"></canvas>
+    <scroll-view class="b-log" scroll-y>
+      <view wx:for="{{battle.logs}}" class="logline {{item.c}}">{{item.t}}</view>
+    </scroll-view>
+    <view wx:if="{{battle.done}}" class="b-result">
+      <view><text class="{{battle.win ? 'ok-t' : 'bad-t'}}">{{battle.win ? '★ 胜' : '✕ 败'}}</text> {{battle.resultLines[0]}}</view>
+      <view wx:if="{{battle.resultLines[1]}}" class="small">{{battle.resultLines[1]}}</view>
+      <view wx:if="{{battle.resultLines[2]}}" class="small">{{battle.resultLines[2]}}</view>
+    </view>
+    <scroll-view wx:if="{{battle.reinfOpen}}" class="b-reinf" scroll-y>
+      <view class="small">选一支未出征的队伍，立刻杀入此战（同一目标直接并入；攻方满员则场外待命）：</view>
+      <view wx:if="{{!battle.armies.length}}" class="small">（还没有编好的队伍，回【出征】新建）</view>
+      <view wx:for="{{battle.armies}}" wx:key="id" class="rowline">
+        <view class="grow"><view><text class="nm">{{item.name}}</text> <text class="small {{item.can ? 'ok-t' : 'warn'}}">{{item.stateTxt}}</text></view><view class="small">{{item.summary}}</view></view>
+        <view class="btn xs acc {{item.can ? '' : 'dis'}}" data-act="breinf" data-v="{{item.id}}" bindtap="onTap">增援</view>
+      </view>
+    </scroll-view>
+    <view class="b-ctrl">
+      <view class="btn sm {{battle.done ? 'dis' : ''}}" data-act="bspd" bindtap="onTap">速度：{{battle.speedName}}</view>
+      <view class="btn sm acc {{battle.done ? 'dis' : ''}}" data-act="bskip" bindtap="onTap">⏩ 直接打完</view>
+      <view class="btn sm red {{battle.done ? 'dis' : ''}}" data-act="bretreat" bindtap="onTap">鸣金撤退</view>
+      <view class="btn sm acc {{battle.done ? 'dis' : ''}}" data-act="breinfopen" bindtap="onTap">增援：{{battle.reinfOpen ? '收起' : '派队'}}</view>
+      <view class="btn sm acc" data-act="bclose" bindtap="onTap">返回</view>
+    </view>
+  </view>
+</view>

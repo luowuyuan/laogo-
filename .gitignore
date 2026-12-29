@@ -1,0 +1,5 @@
+*.zip
+微信小程序/project.private.config.json
+.DS_Store
+Thumbs.db
+node_modules/
