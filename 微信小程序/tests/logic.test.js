@@ -13,7 +13,7 @@ const E = require(path.join(root, 'lib/dwsg-engine.js'));
 const errs = E.selfTest();
 console.log('GameEngine.selfTest =>', errs.length ? ('FAIL: ' + errs.join(' / ')) : 'OK');
 if(errs.length) process.exit(1);
-expect('335 城 / 92 名将', E.CITIES.length === 335 && E.FAMOUS_ORDER.length === 92);
+expect('335 城 / 140 名将（v5.12 扩容：6 国各 20 + 汉 12 + 黄巾 8）', E.CITIES.length === 335 && E.FAMOUS_ORDER.length === 140);
 
 // ---------- 2) 战斗舞台 ----------
 const Stage = require(path.join(root, 'lib/dwsg-stage.js'));
@@ -182,6 +182,7 @@ tap('research', 'iron');
 expect('可连续研究：再点另一项立即 Lv1', page.data.tech.rows.filter(function(r){ return r.k === 'iron'; })[0].cur === 1);
 tap('tab', 'barrack');
 expect('兵营 16 兵种 + 四大兵营黄金强化栏', page.data.barrack.units.length === 16 && page.data.barrack.barracks.length === 4 && page.data.barrack.barracks.every(function(b){ return b.enh === 0 && b.enhCost === '40' && b.canEnh === true; }));
+ expect('v5.12 兵营页：四大兵营阵法（各 10 级）+ 攻城器械（投石车 10 级）', page.data.barrack.tactics.length === 4 && page.data.barrack.tactics.every(function(x){ return x.lv === 0 && x.max === 10; }) && page.data.barrack.siege.lv === 0 && page.data.barrack.siege.max === 10);
 const m0 = page.data.barrack.army.filter(function(a){ return a.unit === '民兵'; })[0];
 // v5.11：征兵恢复排队（每 10 兵 1 秒、至少 10 秒，队列最多 8 批，可取消全额返还）
 tap('recruit', '民兵');
@@ -220,6 +221,7 @@ expect('求贤令 → 保底 ≥76', page.data.gen.tavern.list.some(function(g){
 // 背包 / 装备 / 强化 / 增幅 / 宝箱
 tap('tab', 'bag');
 expect('背包：开局 2 件白装 + 青铜宝箱 + 强化石×2', page.data.bag.equips.length === 2 && page.data.bag.equips[0].id !== page.data.bag.equips[1].id && page.data.bag.items.some(function(i){ return i.k === 'chest_bronze'; }) && page.data.bag.stoneEnh === 2);
+ expect('v5.12 背包有宝石面板与孔位信息（初始无宝石）', Array.isArray(page.data.bag.gems) && page.data.bag.gems.length === 0 && page.data.bag.equips.every(function(e){ return typeof e.gemSlots === 'number' && e.gemSlots === 0; }));
 const eq0 = page.data.bag.equips[0];
 tap('bagsel', eq0.id);
 expect('点【装备给…】→ 出现武将选择面板', !!page.data.bag.pick && page.data.bag.pick.eid === eq0.id && page.data.bag.pick.gens.length === 1);

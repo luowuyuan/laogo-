@@ -140,12 +140,12 @@
   // 格式：姓名 职业 成长 武 智 统（每国前 12 城各驻 1 名：都城 → 州城 → 郡城）
   var FAMOUS_RAW = {
     '汉': ['皇甫嵩 步 90 88 82 92','朱儁 步 88 84 78 88','卢植 弓 89 78 92 86','董卓 骑 91 92 64 90','吕布 骑 99 100 30 60','华雄 骑 86 90 40 70','张奂 骑 85 80 72 82','段颎 骑 86 82 70 84','李傕 骑 82 84 50 76','郭汜 骑 80 82 48 74','徐荣 步 83 82 74 80','何进 步 78 70 55 80'],
-    '蜀汉':['刘备 步 92 76 88 92','关羽 骑 97 97 76 94','张飞 骑 96 98 45 88','赵云 骑 95 96 76 90','马超 骑 94 97 48 86','黄忠 弓 93 95 62 84','诸葛亮 弓 98 62 100 96','庞统 步 90 55 95 84','法正 步 87 50 94 82','姜维 骑 93 92 88 90','魏延 步 90 92 66 86','马岱 骑 84 86 60 78'],
-    '吴':  ['孙权 步 91 72 88 94','周瑜 弓 95 80 96 92','鲁肃 步 86 55 90 84','吕蒙 步 90 82 88 88','陆逊 弓 94 74 96 92','甘宁 骑 92 95 56 84','太史慈 弓 92 94 64 84','黄盖 步 86 84 70 82','程普 骑 84 82 70 82','周泰 步 85 90 50 78','凌统 步 84 86 58 78','丁奉 弓 83 84 66 76'],
-    '魏':  ['曹操 骑 95 80 94 98','司马懿 步 96 70 99 96','张辽 骑 94 95 80 92','徐晃 步 90 92 72 88','夏侯惇 骑 90 92 66 86','夏侯渊 骑 91 93 60 86','张郃 骑 90 90 78 88','典韦 步 88 96 40 76','许褚 步 88 97 38 76','郭嘉 弓 92 45 98 82','荀彧 步 90 40 97 88','曹仁 步 88 88 70 88'],
-    '燕':  ['公孙瓒 骑 90 90 70 88','严纲 骑 80 82 52 74','田楷 步 78 74 64 76','单经 骑 77 78 56 72','邹丹 步 76 74 58 72','关靖 步 78 60 82 76','公孙越 骑 76 78 54 72','公孙范 骑 75 76 52 70','田畴 步 80 64 86 78','鲜于辅 骑 79 78 66 76','阎柔 骑 80 80 64 76','齐周 步 73 70 60 70'],
-    '赵':  ['袁绍 步 90 80 82 92','颜良 骑 88 94 42 76','文丑 骑 88 93 44 76','高览 步 84 86 60 80','审配 步 82 62 86 82','沮授 步 84 50 92 84','田丰 步 84 45 94 82','许攸 步 80 44 88 76','麹义 弓 84 82 76 82','淳于琼 骑 76 74 50 72','吕旷 骑 76 76 52 70','吕翔 骑 75 74 50 70'],
-    '齐':  ['陶谦 步 80 66 76 84','孔融 步 78 40 86 76','高顺 步 87 90 66 84','陈宫 步 84 56 92 82','臧霸 步 84 86 66 82','陈登 步 82 56 90 82','张闿 骑 74 76 50 68','曹豹 骑 72 72 46 68','侯成 骑 74 76 48 68','宋宪 骑 74 76 48 68','魏续 骑 73 74 46 68','陈珪 步 77 40 86 74'],
+    '蜀汉':['刘备 步 92 76 88 92','关羽 骑 97 97 76 94','张飞 骑 96 98 45 88','赵云 骑 95 96 76 90','马超 骑 94 97 48 86','黄忠 弓 93 95 62 84','诸葛亮 弓 98 62 100 96','庞统 步 90 55 95 84','法正 步 87 50 94 82','姜维 骑 93 92 88 90','魏延 步 90 92 66 86','马岱 骑 84 86 60 78','关平 步 86 88 60 78','关兴 骑 86 86 58 78','张苞 骑 86 88 54 78','王平 步 85 84 70 82','马谡 步 84 50 90 78','廖化 步 82 82 60 76','张翼 步 82 80 62 76','严颜 弓 83 84 64 78'],
+    '吴':  ['孙权 步 91 72 88 94','周瑜 弓 95 80 96 92','鲁肃 步 86 55 90 84','吕蒙 步 90 82 88 88','陆逊 弓 94 74 96 92','甘宁 骑 92 95 56 84','太史慈 弓 92 94 64 84','黄盖 步 86 84 70 82','程普 骑 84 82 70 82','周泰 步 85 90 50 78','凌统 步 84 86 58 78','丁奉 弓 83 84 66 76','孙坚 骑 92 94 68 88','孙策 骑 94 95 66 88','徐盛 步 85 84 66 80','潘璋 步 83 82 58 78','朱然 步 84 80 70 80','蒋钦 弓 82 80 62 76','张昭 步 86 40 94 82','顾雍 步 85 35 92 80'],
+    '魏':  ['曹操 骑 95 80 94 98','司马懿 步 96 70 99 96','张辽 骑 94 95 80 92','徐晃 步 90 92 72 88','夏侯惇 骑 90 92 66 86','夏侯渊 骑 91 93 60 86','张郃 骑 90 90 78 88','典韦 步 88 96 40 76','许褚 步 88 97 38 76','郭嘉 弓 92 45 98 82','荀彧 步 90 40 97 88','曹仁 步 88 88 70 88','乐进 步 88 90 60 82','于禁 步 88 88 68 84','李典 步 85 82 74 80','庞德 骑 90 94 56 82','曹洪 骑 84 86 52 78','曹真 骑 86 84 70 84','荀攸 弓 86 45 95 80','贾诩 步 88 40 96 84'],
+    '燕':  ['公孙瓒 骑 90 90 70 88','严纲 骑 80 82 52 74','田楷 步 78 74 64 76','单经 骑 77 78 56 72','邹丹 步 76 74 58 72','关靖 步 78 60 82 76','公孙越 骑 76 78 54 72','公孙范 骑 75 76 52 70','田畴 步 80 64 86 78','鲜于辅 骑 79 78 66 76','阎柔 骑 80 80 64 76','齐周 步 73 70 60 70','田豫 步 84 82 80 82','公孙度 步 86 82 74 86','公孙康 骑 82 82 62 78','公孙恭 步 78 70 66 74','刘虞 步 82 60 84 84','鲜于银 骑 76 78 56 72','王松 步 76 74 56 72','阎志 骑 75 76 54 72'],
+    '赵':  ['袁绍 步 90 80 82 92','颜良 骑 88 94 42 76','文丑 骑 88 93 44 76','高览 步 84 86 60 80','审配 步 82 62 86 82','沮授 步 84 50 92 84','田丰 步 84 45 94 82','许攸 步 80 44 88 76','麹义 弓 84 82 76 82','淳于琼 骑 76 74 50 72','吕旷 骑 76 76 52 70','吕翔 骑 75 74 50 70','袁尚 骑 82 84 60 78','袁熙 骑 80 78 60 76','袁谭 步 80 80 58 76','高干 步 82 82 64 78','郭图 步 80 45 88 76','辛评 步 80 40 86 76','牵招 步 82 82 70 80','张南 骑 76 78 50 72'],
+    '齐':  ['陶谦 步 80 66 76 84','孔融 步 78 40 86 76','高顺 步 87 90 66 84','陈宫 步 84 56 92 82','臧霸 步 84 86 66 82','陈登 步 82 56 90 82','张闿 骑 74 76 50 68','曹豹 骑 72 72 46 68','侯成 骑 74 76 48 68','宋宪 骑 74 76 48 68','魏续 骑 73 74 46 68','陈珪 步 77 40 86 74','张超 步 78 76 60 74','孙观 步 80 82 58 76','尹礼 步 78 80 56 74','吴敦 骑 76 78 52 72','昌豨 步 78 80 54 74','武安国 步 80 82 52 74','王朗 步 80 50 86 78','笮融 步 78 76 60 74'],
     '黄巾':['张角 弓 90 60 94 90','张宝 步 82 70 78 80','张梁 步 80 74 68 78','波才 步 78 78 54 74','张曼成 步 78 80 50 74','赵弘 弓 76 72 58 72','韩忠 步 75 74 52 70','管亥 骑 80 86 40 72']
   };
   var FAMOUS = {};       // name -> {name, cls, growth, wu, zhi, tong}
@@ -276,7 +276,7 @@
       famousTaken: {}, famousPending: [],
       expeditions: [], battleQueue: [], lastOutcome: null, logs: [],
       tab: 'fief', expTab: 'bandit', cityPage: 0, resPage: 0, sel: 0, mapSel: home, mapPage: 0, mapNation: nation, cityNation: null,
-      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null,
+      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null, gems: {}, tactic: {inf:0, arc:0, cav:0, cha:0}, siegeLv: 0, equipDex: {},
       tavern: {list: [], cdUntil: 0},
       cycle: 1, emperor: {won: false, at: 0, cycle: 1}, stats: {wins: 0, losses: 0}
     };
@@ -433,8 +433,8 @@
   }
   function equipLabel(e){
     if(!e) return '';
-    var af = equipAffixText(e);
-    return (EQUIP_Q[e.q || 1] ? EQUIP_Q[e.q || 1].name : '白') + '·' + (e.name || '') + ' Lv' + Math.max(1, e.lv || 1) + (e.enh ? ('+' + e.enh) : '') + (e.amp ? (' 增幅' + e.amp + '重') : '') + (af ? (' [' + af + ']') : '');
+    var af = equipAffixText(e), gt = equipGemText(e);
+    return (EQUIP_Q[e.q || 1] ? EQUIP_Q[e.q || 1].name : '白') + '·' + (e.name || '') + ' Lv' + Math.max(1, e.lv || 1) + (e.enh ? ('+' + e.enh) : '') + (e.amp ? (' 增幅' + e.amp + '重') : '') + (af ? (' [' + af + ']') : '') + (gt ? (' 镶:' + gt) : '');
   }
   // 掉落品质权重：随等级缓慢升品质（高等级更容易出紫/橙/红），但低级也可能一发入魂出红（刷宝）
   function rollEquipQ(S, lv){
@@ -465,7 +465,8 @@
       q = qMin + Math.min(qMax - qMin, Math.floor(rnd(S) * (qMax - qMin + 1)));
     }
     var slot = EQUIP_SLOTS.indexOf(slotForce) >= 0 ? slotForce : EQUIP_SLOTS[Math.floor(rnd(S) * EQUIP_SLOTS.length) % EQUIP_SLOTS.length];
-    var e = {id:'e' + (S.equipSeq++), slot:slot, q:q, lv:lv, name:EQUIP_NAMES[slot][q - 1], enh:0, amp:0, owner:null, affixes: []};
+    var e = {id:'e' + (S.equipSeq++), slot:slot, q:q, lv:lv, name:EQUIP_NAMES[slot][q - 1], enh:0, amp:0, owner:null, affixes: [], gems: []};
+    if(!S.equipDex) S.equipDex = {}; if(!S.equipDex[q]) S.equipDex[q] = 1;   // v5.12 装备品质图鉴
     // v5.10 词条：紫以上有 1 条（红装 2 条，不重复）
     if(q >= 4){
       var picks = EQUIP_AFFIX.map(function(a){ return a.id; });
@@ -477,6 +478,334 @@
   }
   // 黄巾掉落：装备等级 = 黄巾等级，部位随机、品质按等级随机
   function dropEquipByLv(S, lv){ return rollEquip(S, 0, null, null, lv); }
+  /* ================= v5.12 宝石系统（镶嵌 · 合成） =================
+
+     3 种宝石 × 5 级：破军石（全军士兵攻击 +1%/级）/ 玄甲石（防御 +1%/级）/ 长生石（生命 +1%/级），穿戴后全军生效。
+
+     宝石孔随装备品质：白 0 / 绿 1 / 蓝 1 / 紫 2 / 橙 2 / 红 3；镶嵌免费、可随时卸下放回背包。
+
+     合成：3 颗同种同级 → 1 颗高一级（Lv5 封顶）。掉落：黄巾 / 天公营 / 破城，等级随目标等级走。 */
+
+  var GEMS = [
+
+    {id:'atk', name:'破军石', attr:'攻'},
+
+    {id:'def', name:'玄甲石', attr:'防'},
+
+    {id:'hp',  name:'长生石', attr:'血'}
+
+  ];
+
+  var GEM_MAX = 5, GEM_STEP = 0.01, GEM_COMBINE_N = 3;
+
+  var GEM_SLOTS = [0, 0, 1, 1, 2, 2, 3];      // 索引 = 品质 1..6
+
+  function gemOf(id){ for(var i = 0; i < GEMS.length; i++) if(GEMS[i].id === id) return GEMS[i]; return null; }
+
+  function gemKey(id, lv){ return id + lv; }
+
+  function gemParse(k){
+
+    var m = /^([a-z]+)([0-9]+)$/.exec(String(k || ''));
+
+    if(!m) return null;
+
+    var g = gemOf(m[1]), lv = +m[2];
+
+    if(!g || !(lv >= 1 && lv <= GEM_MAX)) return null;
+
+    return {id:g.id, lv:lv, def:g};
+
+  }
+
+  function gemName(k){ var p = gemParse(k); return p ? (p.def.name + ' Lv' + p.lv) : ''; }
+
+  function gemStep(lv){ return Math.max(0, Math.min(GEM_MAX, lv | 0)) * GEM_STEP; }
+
+  function gemLvFor(lv){ return Math.max(1, Math.min(GEM_MAX, Math.ceil((lv || 1) / 6))); }
+
+  function addGem(S, id, lv, n){
+
+    if(!S.gems) S.gems = {};
+
+    var k = gemKey(id, lv);
+
+    S.gems[k] = (S.gems[k] || 0) + (n || 1);
+
+    return k;
+
+  }
+
+  function gemCount(S, k){ return (S.gems && S.gems[k]) || 0; }
+
+  function gemList(S){
+
+    var out = [];
+
+    GEMS.forEach(function(g){
+
+      for(var lv = 1; lv <= GEM_MAX; lv++){
+
+        var k = gemKey(g.id, lv), n = gemCount(S, k);
+
+        if(n < 1) continue;
+
+        out.push({k:k, id:g.id, lv:lv, n:n, name:g.name, attr:g.attr, step:Math.round(gemStep(lv) * 100),
+
+          canCombine: lv < GEM_MAX && n >= GEM_COMBINE_N, nextKey: lv < GEM_MAX ? gemKey(g.id, lv + 1) : '',
+
+          nextName: lv < GEM_MAX ? (g.name + ' Lv' + (lv + 1)) : ''});
+
+      }
+
+    });
+
+    return out;
+
+  }
+
+  function gemSlotsOf(e){ return GEM_SLOTS[Math.max(1, Math.min(6, (e && e.q) || 1))]; }
+
+  function equipGemText(e){
+
+    return (e && e.gems && e.gems.length) ? e.gems.map(function(k){ return gemName(k); }).join('·') : '';
+
+  }
+
+  function canSocketGem(S, eid, k){
+
+    var e = equipById(S, eid); if(!e) return {ok:false, reason:'无此装备'};
+
+    var g = gemParse(k); if(!g) return {ok:false, reason:'无此宝石'};
+
+    if(!e.gems) e.gems = [];
+
+    if(e.gems.length >= gemSlotsOf(e)) return {ok:false, reason:'宝石孔已满（' + gemSlotsOf(e) + ' 孔）'};
+
+    if(gemCount(S, k) < 1) return {ok:false, reason:'宝石不足'};
+
+    return {ok:true, slot: gemSlotsOf(e) - e.gems.length};
+
+  }
+
+  function socketGem(S, eid, k){
+
+    var r = canSocketGem(S, eid, k); if(!r.ok) return r;
+
+    var e = equipById(S, eid);
+
+    S.gems[k] -= 1; if(S.gems[k] <= 0) delete S.gems[k];
+
+    e.gems.push(k);
+
+    pushLog(S, '【镶嵌】' + equipLabel(e) + ' 镶上 ' + gemName(k) + '（' + e.gems.length + '/' + gemSlotsOf(e) + ' 孔）', 'l-ok');
+
+    return {ok:true, eid:eid, gem:k};
+
+  }
+
+  function unsocketGem(S, eid, idx){
+
+    var e = equipById(S, eid); if(!e) return {ok:false, reason:'无此装备'};
+
+    if(!e.gems || !e.gems[idx]) return {ok:false, reason:'该孔没有宝石'};
+
+    var k = e.gems.splice(idx, 1)[0], gp = gemParse(k);
+
+    addGem(S, gp.id, gp.lv, 1);
+
+    pushLog(S, '【卸宝石】' + equipLabel(e) + ' 卸下 ' + gemName(k) + '，放回背包', 'l-sys');
+
+    return {ok:true, gem:k};
+
+  }
+
+  function canCombineGem(S, k){
+
+    var p = gemParse(k); if(!p) return {ok:false, reason:'无此宝石'};
+
+    if(p.lv >= GEM_MAX) return {ok:false, reason:'已是最高级（Lv' + GEM_MAX + '）'};
+
+    if(gemCount(S, k) < GEM_COMBINE_N) return {ok:false, reason:'需 ' + GEM_COMBINE_N + ' 颗同种同级'};
+
+    return {ok:true, next: gemKey(p.id, p.lv + 1)};
+
+  }
+
+  function combineGem(S, k){
+
+    var r = canCombineGem(S, k); if(!r.ok) return r;
+
+    S.gems[k] -= GEM_COMBINE_N; if(S.gems[k] <= 0) delete S.gems[k];
+
+    var p = gemParse(k); addGem(S, p.id, p.lv + 1, 1);
+
+    pushLog(S, '【合宝石】' + GEM_COMBINE_N + ' 颗 ' + gemName(k) + ' → ' + gemName(r.next), 'l-ok');
+
+    return {ok:true, gem:r.next};
+
+  }
+
+  function rollGem(S, lv){
+
+    var g = GEMS[Math.floor(rnd(S) * GEMS.length) % GEMS.length];
+
+    return addGem(S, g.id, Math.max(1, Math.min(GEM_MAX, lv || 1)), 1);
+
+  }
+
+  function equipGemBonus(S){
+
+    var b = {atk:0, def:0, hp:0};
+
+    (S.equips || []).forEach(function(e){
+
+      if(!e.owner || !e.gems || !e.gems.length) return;
+
+      e.gems.forEach(function(k){ var p = gemParse(k); if(p) b[p.id] += gemStep(p.lv); });
+
+    });
+
+    return b;
+
+  }
+
+
+
+  /* ================= v5.12 装备套装（同品质三件套） =================
+
+     同一武将 武器 / 铠甲 / 马 三部位都穿同品质（绿及以上）→ 全军 攻/防/血 各 +1% × 品质（红装套 +6%）。 */
+
+  function equipSetOf(S, g){
+
+    if(!g || !g.equip) return 0;
+
+    var qs = EQUIP_SLOTS.map(function(sl){ var eid = g.equip[sl]; if(!eid) return 0; var e = equipById(S, eid); return e ? (e.q || 1) : 0; });
+
+    return (qs[0] >= 2 && qs[0] === qs[1] && qs[1] === qs[2]) ? qs[0] : 0;
+
+  }
+
+  function equipSetBonus(S){
+
+    var b = {atk:0, def:0, hp:0, n:0};
+
+    (S.generals || []).forEach(function(g){
+
+      var q = equipSetOf(S, g);
+
+      if(q >= 2){ var st = q * 0.01; b.atk += st; b.def += st; b.hp += st; b.n++; }
+
+    });
+
+    return b;
+
+  }
+
+
+
+  /* ================= v5.12 兵种阵法（四大兵营各 10 级） =================
+
+     每级让本系兵种 攻/防/血 各 +2%（最高 +20%）；消耗 铜 + 强化石。 */
+
+  var TACTIC_MAX = 10, TACTIC_STEP = 0.02;
+
+  function tacticOf(S, arm){ return Math.max(0, Math.min(TACTIC_MAX, ((S.tactic || {})[arm]) || 0)); }
+
+  function tacticCost(S, arm){ var lv = tacticOf(S, arm); return {copper: Math.round(1000 * Math.pow(1.6, lv)), stone: 1 + Math.floor(lv / 3)}; }
+
+  function canRaiseTactic(S, arm){
+
+    if(!ARM_NAME[arm]) return {ok:false, reason:'未知兵营'};
+
+    if(!(barrackSummary(S)[arm] >= 1)) return {ok:false, reason:'需先建成' + BUILDINGS[arm].name};
+
+    if(tacticOf(S, arm) >= TACTIC_MAX) return {ok:false, reason:ARM_NAME[arm] + ' 阵法已满（' + TACTIC_MAX + ' 级）'};
+
+    var c = tacticCost(S, arm);
+
+    if(S.res.copper < c.copper) return {ok:false, reason:'铜钱不足（需 ' + fmt(c.copper) + '）'};
+
+    if((S.items.stone_enh || 0) < c.stone) return {ok:false, reason:'强化石不足（需 ' + c.stone + '）'};
+
+    return {ok:true, cost:c};
+
+  }
+
+  function raiseTactic(S, arm){
+
+    var r = canRaiseTactic(S, arm); if(!r.ok) return r;
+
+    S.res.copper -= r.cost.copper; S.items.stone_enh -= r.cost.stone;
+
+    if(!S.tactic) S.tactic = {inf:0, arc:0, cav:0, cha:0};
+
+    S.tactic[arm] = (S.tactic[arm] || 0) + 1;
+
+    var n = S.tactic[arm];
+
+    pushLog(S, '【阵法】' + ARM_NAME[arm] + ' 阵法 → 第 ' + n + ' 级（本系 攻/防/血 各 +' + (n * TACTIC_STEP * 100) + '%，−铜' + fmt(r.cost.copper) + ' −强化石×' + r.cost.stone + '）', 'l-tech');
+
+    return {ok:true, lv:n, cost:r.cost};
+
+  }
+
+
+
+  /* ================= v5.12 攻城器械（投石车）0–10 级 =================
+
+     每级：攻城时削掉 5% 城墙（最多削一半）、守军兵力 −2%（最多 −20%）；消耗 铜 + 强化石。 */
+
+  var SIEGE_MAX = 10, SIEGE_WALL_STEP = 0.05, SIEGE_DEF_STEP = 0.02;
+
+  function siegeLvOf(S){ return Math.max(0, Math.min(SIEGE_MAX, S.siegeLv || 0)); }
+
+  function siegeCost(S){ return {copper: Math.round(2000 * Math.pow(1.7, siegeLvOf(S))), stone: 2}; }
+
+  function siegeWallCut(S, wall){ return Math.floor((wall || 0) * Math.min(0.5, siegeLvOf(S) * SIEGE_WALL_STEP)); }
+
+  function canUpSiege(S){
+
+    if(siegeLvOf(S) >= SIEGE_MAX) return {ok:false, reason:'攻城器械已满（' + SIEGE_MAX + ' 级）'};
+
+    var c = siegeCost(S);
+
+    if(S.res.copper < c.copper) return {ok:false, reason:'铜钱不足（需 ' + fmt(c.copper) + '）'};
+
+    if((S.items.stone_enh || 0) < c.stone) return {ok:false, reason:'强化石不足（需 ' + c.stone + '）'};
+
+    return {ok:true, cost:c};
+
+  }
+
+  function upSiege(S){
+
+    var r = canUpSiege(S); if(!r.ok) return r;
+
+    S.res.copper -= r.cost.copper; S.items.stone_enh -= r.cost.stone;
+
+    S.siegeLv = siegeLvOf(S) + 1;
+
+    pushLog(S, '【攻城器械】投石车 → Lv' + S.siegeLv + '（攻城削墙 ' + (S.siegeLv * 5) + '%、守军 −' + (S.siegeLv * 2) + '%）', 'l-tech');
+
+    return {ok:true, lv:S.siegeLv, cost:r.cost};
+
+  }
+
+
+
+  /* ================= v5.12 图鉴：名将收集加成 + 装备品质图鉴 =================
+
+     每收集 10 名名将 → 全军 攻/防/血 各 +1%（最多 +10%）；装备 6 色品质首见记入图鉴。 */
+
+  var CODEX_STEP = 0.01, CODEX_CAP = 0.10;
+
+  function codexFamousN(S){ return Object.keys(S.famousTaken || {}).length; }
+
+  function codexBonus(S){ return Math.min(CODEX_CAP, Math.floor(codexFamousN(S) / 10) * CODEX_STEP); }
+
+  function codexEquipN(S){ return Object.keys(S.equipDex || {}).length; }
+
   function equipBonus(S, g){
     var b = {wu:0, zhi:0, tong:0};
     if(!g || !g.equip) return b;
@@ -1611,7 +1940,10 @@
       city = CITY_MAP[cityId];
       var cs0 = S.cityState[cityId];
       title = '攻占' + city.k + ' · ' + city.n + '（' + NATIONS[cs0.owner].name + '）';
-      defSpec = {name: city.n + '守军', squads: cityGarrison(city), isCity:true, wall: cs0.wall, wallMaxBonus: cs0.wallMaxBonus};
+      var slv = siegeLvOf(S), wcut = siegeWallCut(S, cs0.wall);
+      var cgSquads = cityGarrison(city);
+      if(slv > 0) cgSquads.forEach(function(sq){ sq.count = Math.max(1, Math.round(sq.count * (1 - Math.min(0.20, slv * SIEGE_DEF_STEP)))); });
+      defSpec = {name: city.n + '守军', squads: cgSquads, isCity:true, wall: Math.max(0, cs0.wall - wcut), wallMaxBonus: cs0.wallMaxBonus};
     }
     // v4：城里的名将披挂上阵（挂在守军最强的一队上）—— 只要在战场打败他这队，就有机会当场阵擒
     if(city && city.mg && !famousNameTaken(S, city.mg)){
@@ -1758,6 +2090,7 @@
           if(rnd(S) < 0.6){ var eqb = dropEquipByLv(S, L); eqDrops.push(eqb); }
         }
         if(eqDrops.length) dropTxt += (dropTxt ? ' ｜ ' : '') + '◆ 掉落装备 ' + eqDrops.map(function(e){ return '【' + equipLabel(e) + '】'; }).join('、');
+        if(rnd(S) < 0.35){ var gDrop = rollGem(S, gemLvFor(L)); dropTxt += (dropTxt ? ' ｜ ' : '') + '◆ 掉落宝石 ' + gemName(gDrop); }
         if(dropTxt) settle.push(dropTxt);
         cleared = true; S.banditKills = (S.banditKills || 0) + 1;
         var nc = respawnBandit(S, idx);
@@ -1773,7 +2106,8 @@
         S.items.stone_enh = (S.items.stone_enh || 0) + 2;
         S.items.stone_amp = (S.items.stone_amp || 0) + 1;
         S.bossKills = (S.bossKills || 0) + 1;
-        settle.push('★★ 天公营溃散！缴获 【' + equipLabel(beq) + '】、装备 【' + equipLabel(beq2) + '】、黄金 +' + fmt(bgold) + '、强化石×2、增幅石×1（累计讨伐 ' + S.bossKills + ' 次）');
+        var bgem = rollGem(S, rnd(S) < 0.35 ? 5 : 4);
+        settle.push('★★ 天公营溃散！缴获 【' + equipLabel(beq) + '】、装备 【' + equipLabel(beq2) + '】、宝石 ' + gemName(bgem) + '、黄金 +' + fmt(bgold) + '、强化石×2、增幅石×1（累计讨伐 ' + S.bossKills + ' 次）');
         pushLog(S, '【天公营】' + title + ' 取胜：缴获 ' + equipLabel(beq) + ' 等战利品（累计 ' + S.bossKills + ' 次）', 'l-ok');
         cleared = true;
       } else if(kind === 'resource'){
@@ -1798,6 +2132,7 @@
             settle.push('◆ 缴获装备：' + equipLabel(eqc));
           }
           if(rnd(S) < 0.3){ S.items.chest_bronze = (S.items.chest_bronze || 0) + 1; settle.push('◆ 缴获 青铜宝箱 ×1'); }
+          if(rnd(S) < 0.35){ var cg = rollGem(S, gemLvFor(({ '小城':2, '郡城':4, '州城':6, '都城':8 }[k] || 3) * 3)); settle.push('◆ 缴获宝石：' + gemName(cg)); }
           // 名将城破被俘（唯一；战场没擒到的话，破城时再给一次机会）→ 押入俘虏营，可劝降
           if(city.mg && !famousNameTaken(S, city.mg)){
             var fcap = captureFamous(S, city.mg, city.n + ' 城破');
@@ -1912,12 +2247,13 @@
     var t = S.techs, qb = 0.04 * ((S.buffs && S.buffs.qiangbing) || 0);
     // v5.5：四大兵营用黄金强化「兵种基础属性」—— arm 为 兵种类型(步/弓/骑/车) → 攻/防/血 统一加成
     var arm = {};
-    ARM_ORDER.forEach(function(a){ arm[ARM_UNIT_TYPE[a]] = +barrackEnhBonus(S, a).toFixed(4); });
+    ARM_ORDER.forEach(function(a){ arm[ARM_UNIT_TYPE[a]] = +(barrackEnhBonus(S, a) + tacticOf(S, a) * TACTIC_STEP).toFixed(4); });
     var ab = equipAffixBonus(S);   // v5.10 装备词条（穿戴着才生效）
+    var gb2 = equipGemBonus(S), sb2 = equipSetBonus(S), cb2 = codexBonus(S);   // v5.12 宝石 / 套装 / 图鉴
     return {
-      atk: +((t.iron || 0) * 0.04 + qb + ab.atk).toFixed(4),
-      def: +((t.armor || 0) * 0.03 + qb + ab.def).toFixed(4),
-      hp:  +((t.herb || 0) * 0.05 + ab.hp).toFixed(4),
+      atk: +((t.iron || 0) * 0.04 + qb + ab.atk + gb2.atk + sb2.atk + cb2).toFixed(4),
+      def: +((t.armor || 0) * 0.03 + qb + ab.def + gb2.def + sb2.def + cb2).toFixed(4),
+      hp:  +((t.herb || 0) * 0.05 + ab.hp + gb2.hp + sb2.hp + cb2).toFixed(4),
       arc: +((t.ballistics || 0) * 0.06).toFixed(4),
       cav: +((t.riding || 0) * 0.03).toFixed(4),
       inf: +((t.formation || 0) * 0.05).toFixed(4),
@@ -1968,6 +2304,12 @@
         if(oldN > 1) pushLog(S, '【改制】取消封地与资源建筑：诸封地合并至主城，只留 书院 + 步/弓/骑/车 四大兵营（各取最高等级）', 'l-sys');
       })();
       S.recruitQ = S.recruitQ || []; S.research = S.research || null;
+      S.gems = S.gems || {};                          // v5.12 宝石背包
+      Object.keys(S.gems).forEach(function(k){ if(!gemParse(k) || !(S.gems[k] > 0)) delete S.gems[k]; });
+      S.tactic = S.tactic || {inf:0, arc:0, cav:0, cha:0};   // v5.12 阵法
+      ARM_ORDER.forEach(function(a){ S.tactic[a] = Math.max(0, Math.min(TACTIC_MAX, S.tactic[a] || 0)); });
+      S.siegeLv = Math.max(0, Math.min(SIEGE_MAX, S.siegeLv || 0));
+      S.equipDex = S.equipDex || {};
       S.generals = S.generals || [];
       S.equips = S.equips || []; S.equipSeq = S.equipSeq || (S.equips.length + 1); S.bagSel = S.bagSel || null;
       // v5.4 装备迁移：去掉宝物部位；旧装备（固定 bwu…）→ 新 {lv, q, slot, name}；穿戴中/背包选中的失效装备一并清掉
@@ -1980,6 +2322,8 @@
         if(e.amp > AMP_MAX) e.amp = AMP_MAX;
         if(e.lv > EQUIP_LV_MAX) e.lv = EQUIP_LV_MAX;
         if(!Array.isArray(e.affixes)) e.affixes = [];   // v5.10：旧装备无词条
+        if(!Array.isArray(e.gems)) e.gems = [];         // v5.12：旧装备无宝石
+        e.gems = e.gems.filter(function(k){ return !!gemParse(k); }).slice(0, gemSlotsOf(e));
         e.name = EQUIP_NAMES[e.slot][e.q - 1];
         delete e.bwu; delete e.bzhi; delete e.btong;
         validEq[e.id] = 1; return e;
@@ -2751,11 +3095,55 @@
       unequipItem(S10, e4.id);
       chk('v5.10 卸下带词条装备 → 词条加成消失', Math.abs(engineTech(S10).atk - atk0) < 1e-9 && Math.abs(engineTech(S10).def - def0) < 1e-9 && Math.abs(engineTech(S10).hp - hp0) < 1e-9);
     })();
+
+    // ================= v5.12 自检：名将扩容 / 宝石 / 套装 / 阵法 / 攻城器械 / 图鉴 =================
+    (function(){
+      chk('v5.12 名将扩容：92 → 140 员（蜀/魏/吴/燕/赵/齐 各 20、汉 12、黄巾 8）', FAMOUS_ORDER.length === 140 && PLAYABLE_NATIONS.every(function(n){ return FAMOUS_RAW[n].length === (n === '汉' ? 12 : 20); }) && FAMOUS_RAW['黄巾'].length === 8 && FAMOUS_ORDER.every(function(n, i){ return FAMOUS_ORDER.indexOf(n) === i; }));
+      var Sg = newGame(T0 + 900000, {name:'v512', nation:'蜀汉'});
+      var w1 = rollEquip(Sg, 2, 2, 'weapon', 1), a4 = rollEquip(Sg, 4, 4, 'armor', 1), m6 = rollEquip(Sg, 6, 6, 'mount', 1);
+      chk('v5.12 宝石孔随品质：绿1 / 紫2 / 红3，白装 0 孔', gemSlotsOf(w1) === 1 && gemSlotsOf(a4) === 2 && gemSlotsOf(m6) === 3 && GEM_SLOTS[1] === 0 && gemSlotsOf({q:1}) === 0);
+      addGem(Sg, 'atk', 3, 1); addGem(Sg, 'def', 1, 3);
+      chk('v5.12 宝石背包：addGem 计数正确、gemList 列出 2 种', gemCount(Sg, 'atk3') === 1 && gemCount(Sg, 'def1') === 3 && gemList(Sg).length === 2);
+      var rc1 = combineGem(Sg, 'def1');
+      chk('v5.12 3 颗同级同种合成高一级（def1 ×3 → def2 ×1）', rc1.ok === true && gemCount(Sg, 'def1') === 0 && gemCount(Sg, 'def2') === 1 && canCombineGem(Sg, 'def2').ok === false);
+      var atkBefore = engineTech(Sg).atk;
+      var sc1 = socketGem(Sg, w1.id, 'atk3');
+      chk('v5.12 镶嵌：绿装 1 孔镶上破军石 Lv3 → 背包 −1、装备记载（未穿戴不加成）', sc1.ok === true && w1.gems.length === 1 && gemCount(Sg, 'atk3') === 0 && equipGemBonus(Sg).atk === 0 && Math.abs(engineTech(Sg).atk - atkBefore) < 1e-9);
+      equipItem(Sg, Sg.generals[0].id, w1.id);
+      chk('v5.12 宝石穿戴后才生效（未穿戴时 engineTech 不吃）', Math.abs(engineTech(Sg).atk - (atkBefore + 0.03)) < 1e-9);
+      chk('v5.12 已满孔不能再镶、卸下宝石回到背包', socketGem(Sg, w1.id, 'def2').ok === false && unsocketGem(Sg, w1.id, 0).ok === true && w1.gems.length === 0 && gemCount(Sg, 'atk3') === 1);
+      unequipItem(Sg, w1.id);
+      // 套装：三部位同品质（紫）→ 全军 攻/防/血 各 +3%
+      var w4 = rollEquip(Sg, 4, 4, 'weapon', 1), a4b = rollEquip(Sg, 4, 4, 'armor', 1), m4 = rollEquip(Sg, 4, 4, 'mount', 1);
+      var gS = Sg.generals[0];
+      equipItem(Sg, gS.id, w4.id); equipItem(Sg, gS.id, a4b.id); equipItem(Sg, gS.id, m4.id);
+      chk('v5.12 套装：紫装三件套 → 全军 攻/防/血 各 +4%（+1%×品质）、套装计数 1', equipSetOf(Sg, gS) === 4 && equipSetBonus(Sg).n === 1 && Math.abs(equipSetBonus(Sg).atk - 0.04) < 1e-9);
+      // 阵法
+      Sg.res.copper = 1e9; Sg.items.stone_enh = 50;
+      var armBefore = engineTech(Sg).arm['步'];
+      var rt1 = raiseTactic(Sg, 'inf');
+      chk('v5.12 阵法：步兵阵 Lv1 → 本系 攻/防/血 +2%（进 engineTech.arm）', rt1.ok === true && tacticOf(Sg, 'inf') === 1 && Math.abs(engineTech(Sg).arm['步'] - (armBefore + 0.02)) < 1e-9);
+      Sg.res.copper = 0;
+      chk('v5.12 阵法受铜钱/强化石限制', canRaiseTactic(Sg, 'inf').ok === false);
+      Sg.res.copper = 1e9; Sg.items.stone_enh = 0;
+      chk('v5.12 阵法缺强化石也拒绝', canRaiseTactic(Sg, 'inf').ok === false);
+      // 攻城器械
+      Sg.items.stone_enh = 50;
+      var su = upSiege(Sg), wallTest = 1000;
+      chk('v5.12 攻城器械：投石车 Lv1 → 削墙 5%（1000 → 50 削）', su.ok === true && siegeLvOf(Sg) === 1 && siegeWallCut(Sg, wallTest) === 50);
+      Sg.siegeLv = SIEGE_MAX;
+      chk('v5.12 攻城器械上限 10 级（削墙封顶一半、守军 −20%）', canUpSiege(Sg).ok === false && siegeWallCut(Sg, 1000) === 500);
+      // 图鉴
+      Sg.famousTaken = {}; for(var fi = 0; fi < 12; fi++) Sg.famousTaken['f' + fi] = 1;
+      chk('v5.12 图鉴：名将 12 员 → 全军 攻/防/血 +1%（每 10 名 +1%，封顶 +10%）', codexFamousN(Sg) === 12 && Math.abs(codexBonus(Sg) - 0.01) < 1e-9 && codexEquipN(Sg) >= 1);
+      Sg.famousTaken = {}; for(var fj = 0; fj < 130; fj++) Sg.famousTaken['g' + fj] = 1;
+      chk('v5.12 图鉴加成封顶 +10%', Math.abs(codexBonus(Sg) - 0.10) < 1e-9);
+    })();
     return errs;
   }
 
   window.GameEngine = {
-    VERSION: '5.11', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.12', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -2808,6 +3196,15 @@
     deconstructValue: deconstructValue, canDeconstruct: canDeconstruct, deconstructEquip: deconstructEquip,
     combineCandidates: combineCandidates, canCombineEquip: canCombineEquip, combineEquip: combineEquip,
     EQUIP_AFFIX: EQUIP_AFFIX, affixOf: affixOf, equipAffixText: equipAffixText, equipAffixBonus: equipAffixBonus,
+    GEMS: GEMS, GEM_MAX: GEM_MAX, GEM_STEP: GEM_STEP, GEM_COMBINE_N: GEM_COMBINE_N, GEM_SLOTS: GEM_SLOTS,
+    gemOf: gemOf, gemKey: gemKey, gemParse: gemParse, gemName: gemName, gemStep: gemStep, gemLvFor: gemLvFor,
+    addGem: addGem, gemCount: gemCount, gemList: gemList, gemSlotsOf: gemSlotsOf, equipGemText: equipGemText,
+    canSocketGem: canSocketGem, socketGem: socketGem, unsocketGem: unsocketGem,
+    canCombineGem: canCombineGem, combineGem: combineGem, rollGem: rollGem, equipGemBonus: equipGemBonus,
+    equipSetOf: equipSetOf, equipSetBonus: equipSetBonus,
+    TACTIC_MAX: TACTIC_MAX, TACTIC_STEP: TACTIC_STEP, tacticOf: tacticOf, tacticCost: tacticCost, canRaiseTactic: canRaiseTactic, raiseTactic: raiseTactic,
+    SIEGE_MAX: SIEGE_MAX, SIEGE_WALL_STEP: SIEGE_WALL_STEP, SIEGE_DEF_STEP: SIEGE_DEF_STEP, siegeLvOf: siegeLvOf, siegeCost: siegeCost, siegeWallCut: siegeWallCut, canUpSiege: canUpSiege, upSiege: upSiege,
+    codexFamousN: codexFamousN, codexBonus: codexBonus, codexEquipN: codexEquipN,
     equipItem: equipItem, unequipItem: unequipItem, canEquipItem: canEquipItem,enhanceEquip: enhanceEquip, canEnhance: canEnhance, amplifyEquip: amplifyEquip, canAmplify: canAmplify,
     enhCost: enhCost, ampCost: ampCost, ampReqEnh: ampReqEnh, openChest: openChest, applyFiefJob: applyFiefJob,
     CHANGE_NATION_GOLD: CHANGE_NATION_GOLD, canChangeNation: canChangeNation, changeNation: changeNation,

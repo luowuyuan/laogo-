@@ -146,6 +146,14 @@ function vm_barrack(){
       enhText: E.ARM_NAME[k] + ' 强化 ' + enh + ' 阶：攻/防/血 +' + Math.round(enh * E.BARRACK_ENH_STEP * 100) + '%',
       enhCost: fmt(cost), canEnh: ce.ok, enhReason: ce.ok ? '' : ce.reason };
   });
+  var tactics = E.ARM_ORDER.map(function(k){
+    var lv = E.tacticOf(S, k), ct = E.tacticCost(S, k), cr = E.canRaiseTactic(S, k);
+    return { arm: k, name: E.ARM_NAME[k], lv: lv, max: E.TACTIC_MAX, eff: '本系 攻/防/血 +' + Math.round(lv * E.TACTIC_STEP * 100) + '%',
+      costText: fmt(ct.copper) + '铜 ' + ct.stone + '石', can: cr.ok, reason: cr.ok ? '' : cr.reason, maxed: lv >= E.TACTIC_MAX };
+  });
+  var sgCt = E.siegeCost(S), sgCan = E.canUpSiege(S), sgLv = E.siegeLvOf(S);
+  var siege = { lv: sgLv, max: E.SIEGE_MAX, eff: '攻城削墙 ' + (sgLv * 5) + '%、守军 −' + (sgLv * 2) + '%',
+    costText: fmt(sgCt.copper) + '铜 ' + sgCt.stone + '石', can: sgCan.ok, reason: sgCan.ok ? '' : sgCan.reason, maxed: sgLv >= E.SIEGE_MAX };
   var units = E.UNIT_ORDER.map(function(u){
     var U = E.UNITS[u], bk = E.UNIT_TYPE_BUILDING[U.type], bl = E.bestBarrack(S, u), req = E.TIER_REQ[U.tier], c = E.unitCost(S, u), ok = E.canRecruit(S, u, 100);
     return { u: u, type: U.type, tier: U.tier, pop: U.pop, cu: fmt(c.copper), fd: fmt(c.food), locked: bl < req,
@@ -162,7 +170,7 @@ function vm_barrack(){
       canDis: a.count > 0, dis100: fmt(Math.min(100, a.count)) };
   });
   // v5.1：征兵即时入伍，队列恒为空（q 仅兼容旧档残留）；v5.5：无人口上限，顶栏改显「带甲」
-  return { barracks: barracks, units: units, q: q, army: army, popText: '带甲 ' + fmt(E.troopTotal(S)) };
+  return { barracks: barracks, units: units, q: q, army: army, tactics: tactics, siege: siege, popText: '带甲 ' + fmt(E.troopTotal(S)) };
 }
 function vm_gen(){
   var now = Date.now();
@@ -170,7 +178,7 @@ function vm_gen(){
     var h = E.canBreakthrough(S, g.id), bt = g.bt || 0;
     var rc = E.canRebirth(S, g.id), hit = E.squadOfGen(S, g.id), capG = E.genCapacity(S, g);
     // v5.6：带兵显示「实带 / 统兵上限」（实带按兵池实扣，不再拿目标值充数）
-    var tkG = hit ? E.squadTakeOf(S, g.id) : null;
+    var tkG = hit ? E.squadTakeOf(S, g.id) : null, setQ = E.equipSetOf(S, g);
     var teamTxt = hit ? (hit.army.name + ' · ' + hit.sq.unit + ' ' + fmt(Math.min(tkG ? tkG.take : 0, capG)) + '/' + fmt(capG)) : '未编入部队';
     var eqs = E.EQUIP_SLOTS.map(function(sl){
       var eid = g.equip ? g.equip[sl] : null, e = eid ? E.equipById(S, eid) : null;
@@ -184,6 +192,7 @@ function vm_gen(){
       pojun: S.items.pojun || 0, bingshu: S.items.bingshu || 0, jingyan: S.items.jingyan || 0, xisui: S.items.xisui || 0,
       re: g.re || 0, reMult: E.rebirthMultText(g.re || 0), reCost: fmt(E.rebirthCost(S, g)), canRe: rc.ok, reReason: rc.ok ? '' : rc.reason,
       teamTxt: teamTxt,
+      setTxt: setQ >= 2 ? ('套装 · ' + E.EQUIP_Q[setQ].name + ' 3/3（全军 攻/防/血 +' + setQ + '%）') : '',
       canDismiss: g.state !== 'march' };
   });
   var captives = (S.captives || []).map(function(c){
@@ -216,7 +225,12 @@ function vm_bag(){
   var sel = S.bagSel ? E.equipById(S, S.bagSel) : null;
   var pick = null;
   if(sel){
-    pick = { eid: sel.id, label: E.equipLabel(sel), slotName: E.EQUIP_SLOT_NAME[sel.slot], gens: S.generals.map(function(g){
+    var selSlots = E.gemSlotsOf(sel), selGems = (sel.gems || []);
+    pick = { eid: sel.id, label: E.equipLabel(sel), slotName: E.EQUIP_SLOT_NAME[sel.slot],
+      gemSlots: selSlots, gemUsed: selGems.length, gemFull: selGems.length >= selSlots,
+      onGems: selGems.map(function(k, i){ return { i: i, name: E.gemName(k) }; }),
+      gemOpts: E.gemList(S).map(function(g){ return { k: g.k, name: g.name + ' Lv' + g.lv + '（×' + g.n + ' · ' + g.attr + ' +' + g.step + '%）' }; }),
+      gens: S.generals.map(function(g){
       var cur = g.equip ? g.equip[sel.slot] : null, ce = cur ? E.equipById(S, cur) : null;
       return { id: g.id, name: (g.famous ? '★ ' : '') + clsName(g) + '·' + g.name + ' Lv' + g.lv,
         cur: ce ? ('该部位已穿 ' + E.equipLabel(ce) + '（替换后旧装回背包）') : '该部位空', can: g.state !== 'march', reason: g.state === 'march' ? '出征中' : '' };
@@ -226,7 +240,9 @@ function vm_bag(){
     var st = E.equipStats(e), owner = e.owner ? E.genById(S, e.owner) : null;
     var ce = E.canEnhance(S, e.id), ca = E.canAmplify(S, e.id), c = E.enhCost(S, e), ac = E.ampCost(S, e);
     var dv = E.deconstructValue(e) || {stone_enh:0, stone_amp:0, copper:0};
+    var gslot = E.gemSlotsOf(e);
     return { id: e.id, q: e.q, qname: E.EQUIP_Q[e.q || 1].name, name: e.name, lv: e.lv || 1, slot: e.slot, slotName: E.EQUIP_SLOT_NAME[e.slot], label: E.equipLabel(e),
+      gemSlots: gslot, gemUsed: (e.gems || []).length, gemText: E.equipGemText(e), setHint: E.equipSetOf(S, E.genById(S, e.owner)) >= 2 ? '套装 3/3' : '',
       wu: fmt(st.wu), zhi: fmt(st.zhi), tong: fmt(st.tong), enh: e.enh || 0, amp: e.amp || 0,
       affix: E.equipAffixText(e),
       ownerName: owner ? (clsName(owner) + '·' + owner.name) : '', equipped: !!owner,
@@ -256,8 +272,13 @@ function vm_bag(){
     var hint = it.kind === 'chest' ? '点【打开】' : (it.kind === 'mat' ? '在装备栏用于强化/增幅' : '在【武将】页对武将使用');
     items.push({ k: k, name: it.name, n: n, desc: it.desc, use: usable, hint: hint, chest: it.kind === 'chest', mat: it.kind === 'mat' });
   });
+  var gems = E.gemList(S).map(function(g){
+    return { k: g.k, name: g.name, lv: g.lv, attr: g.attr, n: g.n, step: g.step, canCombine: g.canCombine,
+      btn: g.canCombine ? ('合成 3→1（' + g.nextName + '）') : '' };
+  });
   return { equips: equips, eqCount: equips.length, equippedCount: equips.filter(function(e){ return e.equipped; }).length,
-    pick: pick, items: items, stoneEnh: S.items.stone_enh || 0, stoneAmp: S.items.stone_amp || 0, copper: fmt(S.res.copper),
+    pick: pick, items: items, gems: gems, gemCount: gems.length, gemTotal: gems.reduce(function(a, b){ return a + b.n; }, 0), setN: E.equipSetBonus(S).n,
+    stoneEnh: S.items.stone_enh || 0, stoneAmp: S.items.stone_amp || 0, copper: fmt(S.res.copper),
     ampMax: E.AMP_MAX };
 }
 function vm_shop(){
@@ -280,6 +301,8 @@ function vm_map(){
   var achL = E.achList(S), vp = E.victoryProgress(S);
   var empire = { progress: '称帝进度 ' + vp.got + '/' + vp.total + (vp.missing.length ? ('（未攻下：' + vp.missing.join('、') + '）') : '（已一统！）'), won: !!(S.emperor && S.emperor.won), cycle: S.cycle || 1, canCycle: E.canNewCycle(S) };
   var ach = { list: achL, doneN: achL.filter(function(a){ return a.done; }).length, total: achL.length };
+  var codex = { famous: E.codexFamousN(S), famousTotal: E.FAMOUS_ORDER.length, bonus: Math.round(E.codexBonus(S) * 100), equip: E.codexEquipN(S), equipTotal: 6,
+    txt: '图鉴：名将 ' + E.codexFamousN(S) + '/' + E.FAMOUS_ORDER.length + '（每 10 名全军 攻/防/血 +1%，现 +' + Math.round(E.codexBonus(S) * 100) + '%）｜ 装备品质 ' + E.codexEquipN(S) + '/6' };
   var change = { cost: E.CHANGE_NATION_GOLD, gold: fmt(S.gold), busy: (S.expeditions || []).length > 0 || (S.battleQueue || []).length > 0,
     opts: E.PLAYABLE_NATIONS.filter(function(n){ return n !== myNation(); }).map(function(n){ var cr = E.canChangeNation(S, n); return { n: n, can: cr.ok, reason: cr.ok ? '' : cr.reason }; }) };
   var chips = E.PLAYABLE_NATIONS.concat(['黄巾']).map(function(n){
@@ -298,7 +321,7 @@ function vm_map(){
       return { id: p.id, text: cname(p.city) + ' 郊 · ' + ty.name + ' Lv' + p.lv, owned: mine,
         rate: mine ? ('+' + fmt(E.resYield(p.type, p.lv)) + ty.ch + '/秒 · 余 ' + left + ' 分') : ('占后 ' + ty.ch + ' +' + fmt(E.resYield(p.type, p.lv)) + '/秒 × 1 小时') };
     });
-    return { mn: mn, chips: chips, head: head, mode: 'res', change: change, empire: empire, ach: ach, res: { hint: '已占 ' + mineRes.length + '/' + E.RES_N + ' · ' + resGainText(pr0), pager: pg0, list: rlist } };
+    return { mn: mn, chips: chips, head: head, mode: 'res', change: change, empire: empire, ach: ach, codex: codex, res: { hint: '已占 ' + mineRes.length + '/' + E.RES_N + ' · ' + resGainText(pr0), pager: pg0, list: rlist } };
   }
   var nat = mn, list = E.citiesOfNation(nat);
   var mineCnt = 0; list.forEach(function(ct){ if(E.isMine(S, ct.c)) mineCnt++; });
@@ -318,7 +341,7 @@ function vm_map(){
     detail = { c: sc.c, n: sc.n, title: sc.n + ' · ' + sc.k + ' · ' + E.NATIONS[sc.nation].name + (mineS ? '（我军）' : '') + ' ｜ 城墙 ' + fmt(css.wall) + '/' + fmt(css.wallMax),
       gar: '守军 ' + fmt(gt2) + '：' + gar.map(function(g){ return g.unit + '×' + fmt(g.count); }).join('、'), mg: mgText, mine: mineS };
   }
-  return { mn: mn, chips: chips, head: head, mode: 'city', change: change, empire: empire, ach: ach, city: { name: E.NATIONS[nat].name + ' · ' + list.length + ' 城（已据 ' + mineCnt + '）', pager: pg, list: rows, detail: detail } };
+  return { mn: mn, chips: chips, head: head, mode: 'city', change: change, empire: empire, ach: ach, codex: codex, city: { name: E.NATIONS[nat].name + ' · ' + list.length + ' 城（已据 ' + mineCnt + '）', pager: pg, list: rows, detail: detail } };
 }
 function vmExpBandit(){
   var lv = Math.max(1, S.banditLv || 1), cells = [];
@@ -565,6 +588,11 @@ Page({
         } });
         break;
       }
+      case 'tactic': r = E.raiseTactic(S, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: E.ARM_NAME[v] + '阵法 ' + r.lv + ' 级', icon: 'none' }); this.refresh(); break;
+      case 'siege': r = E.upSiege(S); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '投石车 Lv' + r.lv, icon: 'none' }); this.refresh(); break;
+      case 'socket': r = E.socketGem(S, S.bagSel, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '镶嵌成功：' + E.gemName(v), icon: 'none' }); this.refresh(); break;
+      case 'unsocket': r = E.unsocketGem(S, S.bagSel, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '已卸下 ' + E.gemName(r.gem), icon: 'none' }); this.refresh(); break;
+      case 'combgem': r = E.combineGem(S, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '合成成功：' + E.gemName(r.gem), icon: 'none' }); this.refresh(); break;
       case 'combine': {
         var csr = E.canCombineEquip(S, d.slot, Number(d.q));
         if(!csr.ok){ wx.showToast({ title: csr.reason, icon: 'none' }); break; }

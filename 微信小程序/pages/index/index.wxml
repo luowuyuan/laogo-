@@ -146,6 +146,26 @@
           </view>
         </view>
         <view class="panel">
+          <view class="h2">兵种阵法（铜钱 + 强化石）</view>
+          <view class="small">v5.12：四大兵营各有一套阵法，每级让本系兵种 攻 / 防 / 血 各 +2%（10 级满，最高 +20%）；与黄金强化叠加。</view>
+          <view wx:for="{{barrack.tactics}}" wx:key="arm" class="rowline">
+            <view class="grow">
+              <view><text class="nm">{{item.name}}阵法</text> <text class="tag">Lv{{item.lv}}/{{item.max}}</text></view>
+              <view class="small">{{item.eff}} · {{item.costText}}</view>
+              <view wx:if="{{!item.can}}" class="small">{{item.reason}}</view>
+            </view>
+            <view wx:if="{{item.maxed}}" class="tag">满级</view>
+            <view wx:else class="btn sm {{item.can ? 'acc' : 'dis'}}" data-act="tactic" data-v="{{item.arm}}" bindtap="onTap">研阵</view>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h2">攻城器械 · 投石车 Lv{{barrack.siege.lv}}/{{barrack.siege.max}}</view>
+          <view class="small">v5.12：每级攻城时削掉 5% 城墙（最多削一半）、守军兵力 −2%（最多 −20%）；当前 {{barrack.siege.eff}}，升级耗 {{barrack.siege.costText}}。</view>
+          <view wx:if="{{barrack.siege.maxed}}" class="tag">已满级</view>
+          <view wx:else class="ops"><view class="btn sm {{barrack.siege.can ? 'acc' : 'dis'}}" data-act="siege" bindtap="onTap">升级投石车（{{barrack.siege.costText}}）</view></view>
+          <view wx:if="{{!barrack.siege.can}}" class="small">{{barrack.siege.reason}}</view>
+        </view>
+        <view class="panel">
           <view class="h3">募兵（铜/粮排队招募：每 10 兵 1 秒、至少 10 秒，到时入伍；队列最多 8 批，可取消全额返还）</view>
           <view wx:for="{{barrack.units}}" wx:key="u" class="rowline {{item.locked ? 'done' : ''}}">
             <view class="grow">
@@ -228,6 +248,7 @@
             </view>
             <view class="small">武 {{item.wu}} ｜ 智 {{item.zhi}} ｜ 统 {{item.tong}} ｜ 统兵 {{item.capacity}} ｜ 经验 {{item.exp}}/{{item.expNeed}}<text wx:if="{{item.luck}}"> ｜ 祝福 {{item.luck}}</text></view>
             <view class="small">带兵：{{item.teamTxt}}<text wx:if="{{item.re}}" class="gold-t"> ｜ 转生 {{item.re}} 次（全部成长 {{item.reMult}}）</text></view>
+            <view wx:if="{{item.setTxt}}" class="small gold-t">{{item.setTxt}}</view>
             <view class="small">装备：<text wx:for="{{item.equips}}" wx:for-item="eq" wx:key="slot" class="{{eq.has ? 'eqon' : ''}}">{{eq.label}} {{eq.text}}　</text></view>
             <view class="ops">
               <view class="btn sm au {{item.canRe ? '' : 'dis'}}" data-act="rebirth" data-v="{{item.id}}" bindtap="onTap">转生（{{item.reCost}}金）</view>
@@ -279,6 +300,16 @@
             <view class="btn sm acc {{item.can ? '' : 'dis'}}" data-act="equipgo" data-v="{{item.id}}" data-eid="{{bag.pick.eid}}" bindtap="onTap">装备</view>
           </view>
           <view class="ops"><view class="btn sm" data-act="bagsel" data-v="{{bag.pick.eid}}" bindtap="onTap">取消选择</view></view>
+          <view class="h3">镶嵌宝石（孔 {{bag.pick.gemUsed}}/{{bag.pick.gemSlots}}）</view>
+          <view class="small">v5.12 宝石：每级让全军 攻 / 防 / 血 各 +1%（Lv5 封顶 +5%），穿戴后生效；镶嵌免费、可随时卸下放回背包。</view>
+          <view wx:if="{{!bag.pick.onGems.length}}" class="hint">（该装备未镶宝石）</view>
+          <view wx:for="{{bag.pick.onGems}}" wx:key="i" class="rowline">
+            <view class="grow"><view><text class="nm">{{item.name}}</text></view></view>
+            <view class="btn sm" data-act="unsocket" data-v="{{item.i}}" bindtap="onTap">卸下</view>
+          </view>
+          <view wx:if="{{!bag.pick.gemFull && bag.pick.gemOpts.length}}" class="ops">
+            <view wx:for="{{bag.pick.gemOpts}}" wx:key="k" class="btn sm acc" data-act="socket" data-v="{{item.k}}" bindtap="onTap">镶 {{item.name}}</view>
+          </view>
         </view>
         <view class="panel">
           <view class="h2">个人背包 · 装备 {{bag.eqCount}} 件（已穿戴 {{bag.equippedCount}}）</view>
@@ -287,6 +318,8 @@
           <view class="small">强化：+1/次、上限 +15（耗强化石×1+铜）；增幅：上限 {{bag.ampMax}} 重，需强化到 +3/+6/+9/+12/+15（耗增幅石×重数+铜）。装备等级 = 掉落它的黄巾等级（最高 30）。</view>
           <view class="small">v5.9：未穿戴装备可【分解】→ 强化石（品质 + 强化/3）与铜，紫/橙/红另返 1 增幅石；3 件同部位同品质可【合成】1 件高一品质（取最高等级，强化/增幅归零，红色封顶）。</view>
           <view class="small">v5.10 装备词条：紫装起附 1 条（红装 2 条）——锋锐（全军士兵攻击 +2%）/ 坚守（防御 +2%）/ 铁骨（生命 +2%），穿戴后全军生效。</view>
+          <view class="small">v5.12 宝石：宝石孔随品质（白0 / 绿1 / 蓝1 / 紫2 / 橙2 / 红3）；点【装备给…】选中一件装备即可在弹出面板里镶嵌 / 卸下宝石；3 颗同种同级可合成高一级（Lv5 封顶）。</view>
+          <view class="small">v5.12 套装：同一武将三部位都穿同品质（绿以上）装备 → 全军 攻/防/血 各 +1%×品质（红装套 +6%），当前生效 {{bag.setN}} 套。</view>
           <view wx:if="{{!bag.equips.length}}" class="hint">（还没有装备：去商城买宝箱开，或打黄巾、攻破城池缴获）</view>
           <view wx:for="{{bag.equips}}" wx:key="id" class="gcard {{item.picking ? 'sel' : ''}}">
             <view>
@@ -297,6 +330,8 @@
               <text wx:if="{{item.enh}}" class="tag bt">+{{item.enh}}</text>
               <text wx:if="{{item.amp}}" class="tag no">增幅{{item.amp}}重</text>
               <text wx:if="{{item.affix}}" class="tag bt">词条·{{item.affix}}</text>
+              <text wx:if="{{item.gemSlots}}" class="tag">宝石 {{item.gemUsed}}/{{item.gemSlots}}</text>
+              <text wx:if="{{item.gemText}}" class="tag ok">镶·{{item.gemText}}</text>
               <text wx:if="{{item.equipped}}" class="tag ok">{{item.ownerName}} 穿戴中</text>
             </view>
             <view class="small">武 +{{item.wu}} ｜ 智 +{{item.zhi}} ｜ 统 +{{item.tong}}</view>
@@ -311,6 +346,16 @@
             </view>
             <view wx:if="{{!item.canEnh}}" class="small">{{item.enhReason}}</view>
             <view wx:if="{{!item.canAmp}}" class="small">{{item.ampReason}}</view>
+          </view>
+        </view>
+        <view class="panel">
+          <view class="h2">宝石（{{bag.gemTotal}} 颗 · 3 颗同级同种可合成）</view>
+          <view wx:if="{{!bag.gems.length}}" class="hint">（还没有宝石：打黄巾、挑战天公营、攻破城池都会掉）</view>
+          <view wx:for="{{bag.gems}}" wx:key="k" class="rowline">
+            <view class="grow">
+              <view><text class="nm">{{item.name}} Lv{{item.lv}}</text> <text class="tag">{{item.attr}} +{{item.step}}%</text> <text class="small">×{{item.n}}</text></view>
+            </view>
+            <view wx:if="{{item.canCombine}}" class="btn sm acc" data-act="combgem" data-v="{{item.k}}" bindtap="onTap">{{item.btn}}</view>
           </view>
         </view>
         <view class="panel">
@@ -419,6 +464,8 @@
             </view>
           </block>
           <!-- 成就 -->
+          <view class="h3">图鉴与收集</view>
+          <view class="small">{{map.codex.txt}}</view>
           <view class="h3">成就 {{map.ach.doneN}} / {{map.ach.total}}</view>
           <view wx:for="{{map.ach.list}}" wx:key="id" class="rowline">
             <view class="grow">
