@@ -896,6 +896,116 @@
   }
 
 
+  /* ================= v5.19 黄巾全物品加权掉落 =================
+
+     每个等级、每个营地的黄巾都按权重掉东西：强化石 / 增幅石 / 装备（按黄巾等级）/ 宝石 / 全部商城道具 / 黄金。
+
+     掉落次数 = 1 + ⌊(等级−1)/6⌋，◆携宝营地 +2 次；等级越高，稀有物（高阶道具、宝箱、宝石）权重越大。 */
+
+  var BANDIT_DROP_ITEMS = [
+
+    {k:'stone_enh',    w:24},
+
+    {k:'stone_amp',    w:9},
+
+    {k:'pojun',        w:7},
+
+    {k:'bingshu',      w:7},
+
+    {k:'jingyan',      w:5},
+
+    {k:'xisui',        w:5},
+
+    {k:'xianling',     w:4},
+
+    {k:'gaoxian',      w:2.4},
+
+    {k:'huangbang',    w:1.2},
+
+    {k:'chest_bronze', w:3.5},
+
+    {k:'chest_silver', w:1.8},
+
+    {k:'chest_gold',   w:0.6},
+
+    {k:'gem_bag',      w:1.8},
+
+    {k:'guoyun',       w:0.5},
+
+    {k:'mingjiang',    w:0.12},
+
+    {k:'yanwu',        w:0.25},
+
+    {k:'qiangbing',    w:0.25},
+
+    {k:'jiangyin',     w:0.25}
+
+  ];
+
+  function banditDropRolls(lv, loot){ return 1 + Math.floor((Math.max(1, lv || 1) - 1) / 6) + (loot ? 2 : 0); }
+
+  function banditLootDrop(S, lv, loot){
+
+    var L = Math.max(1, Math.min(BANDIT_LV_MAX, lv || 1));
+
+    var rolls = banditDropRolls(L, loot);
+
+    var boost = 1 + L * 0.07;                  // 等级越高，稀有物权重越大
+
+    var lines = [], eqs = [], gems = [], items = [], gold = 0, copper = 0;
+
+    for(var i = 0; i < rolls; i++){
+
+      var tbl = [
+
+        {kind:'equip', w:26},
+
+        {kind:'gold',  w:8},
+
+        {kind:'copper', w:10}
+
+      ];
+
+      BANDIT_DROP_ITEMS.forEach(function(it){ tbl.push({kind:'item', k: it.k, w: it.w * (it.w < 6 ? boost : 1)}); });
+
+      tbl.push({kind:'gem', w:9 * boost});
+
+      var tot = 0; tbl.forEach(function(x){ tot += x.w; });
+
+      var r = rnd(S) * tot, pickX = tbl[0];
+
+      for(var j = 0; j < tbl.length; j++){ r -= tbl[j].w; if(r <= 0){ pickX = tbl[j]; break; } }
+
+      if(pickX.kind === 'equip'){ eqs.push(dropEquipByLv(S, L)); }
+
+      else if(pickX.kind === 'gold'){ var gg = 1 + Math.floor(rnd(S) * (10 + L * 4)); gold += gg; }
+
+      else if(pickX.kind === 'copper'){ var cc = 60 + Math.floor(rnd(S) * (120 + L * 30)); copper += cc; }
+
+      else if(pickX.kind === 'gem'){ gems.push(rollGem(S, gemLvFor(L))); }
+
+      else { var n = 1 + (rnd(S) < 0.25 ? 1 : 0); S.items[pickX.k] = (S.items[pickX.k] || 0) + n; items.push(ITEMS[pickX.k].name + (n > 1 ? ('×' + n) : '')); }
+
+    }
+
+    if(copper) S.res.copper += copper;
+
+    if(gold) S.gold += gold;
+
+    if(eqs.length) lines.push('装备 ' + eqs.map(function(e){ return '【' + equipLabel(e) + '】'; }).join('、'));
+
+    if(gems.length) lines.push('宝石 ' + gems.map(function(g){ return gemName(g); }).join('、'));
+
+    if(items.length) lines.push('道具 ' + items.join('、'));
+
+    if(copper) lines.push('铜 +' + fmt(copper));
+
+    if(gold) lines.push('黄金 +' + fmt(gold));
+
+    return lines.length ? ('◆ 掉落：' + lines.join(' ｜ ')) : '';
+
+  }
+
   /* ================= v5.17 七国之乱（无限本） =================
 
      一支队伍连打无限波（每 3 波升一档兵种、兵力 ×1.25^波），直到兵力打光为止；引擎内直接跑完。
@@ -2678,15 +2788,8 @@
       (function(){ var dd = dailyOf(S); if(!dd.firstWin){ dd.firstWin = 1; S.gold += 100; S.res.copper += 1000; S.res.food += 1000; settle.push('★ 每日首胜：额外 黄金 +100、铜 +1,000、粮 +1,000'); } })();
       if(kind === 'bandit'){
         var idx = Number(ctx.targetId), cell = banditAt(S, idx), L = cell.lv;
-        // v5.4：黄巾按等级随机掉装备（装备等级 = 黄巾等级，品质/部位随机）；普通营地 45%，携宝营地 ◆ 额外再掉一件 + 60% 掉商城道具
-        var dropTxt = '', eqDrops = [];
-        if(rnd(S) < 0.45){ var eqa = dropEquipByLv(S, L); eqDrops.push(eqa); }
-        if(cell.loot){
-          if(rnd(S) < 0.6){ var ik = pick(S, LOOT_POOL); S.items[ik] = (S.items[ik] || 0) + 1; dropTxt = '◆ 缴获 ' + ITEMS[ik].name + ' ×1'; }
-          if(rnd(S) < 0.6){ var eqb = dropEquipByLv(S, L); eqDrops.push(eqb); }
-        }
-        if(eqDrops.length) dropTxt += (dropTxt ? ' ｜ ' : '') + '◆ 掉落装备 ' + eqDrops.map(function(e){ return '【' + equipLabel(e) + '】'; }).join('、');
-        if(rnd(S) < 0.35){ var gDrop = rollGem(S, gemLvFor(L)); dropTxt += (dropTxt ? ' ｜ ' : '') + '◆ 掉落宝石 ' + gemName(gDrop); }
+        // v5.19：全物品加权掉落（装备 / 宝石 / 强化石 / 增幅石 / 全部商城道具 / 黄金 / 铜）
+        var dropTxt = banditLootDrop(S, L, !!cell.loot);
         if(dropTxt) settle.push(dropTxt);
         cleared = true; S.banditKills = (S.banditKills || 0) + 1;
         bumpQuest(S, 'kill', 1);   // v5.15 每日委托
@@ -3165,7 +3268,7 @@
     chk('到期重随心矿：类别在 5 类内、等级 1–5、可再次出征', !!RES_TYPES[p1.type] && p1.lv >= 1 && p1.lv <= RES_LEVEL_MAX && p1.expireAt === 0 && canExpedition(S, 'resource', p1.id, [{gid:g1.id, unit:'民兵', count:1}]).ok === true);
     r2b.owner = '黄巾'; r2b.expireAt = 0;   // 还原，不影响后续
     // —— 商城 / 道具 / 突破 ——
-    S.gold = 2000; S.res.copper = 500000;
+    S.gold = 2000; S.res.copper = 500000; S.items.pojun = 0;
     var gd0 = S.gold;
     chk('买突破丹', buyItem(S, 'pojun').ok && S.gold === gd0 - 88 && S.items.pojun === 1);
     var gr0 = g1.growth, cap0 = genCapacity(S, g1);
@@ -3173,6 +3276,7 @@
     var bt1 = breakthrough(S, g1.id);
     chk('突破成功：成长+2 并升 1 阶（v5.8）', bt1.ok && bt1.success === true && g1.bt === 1 && g1.growth === gr0 + 2 && g1.btLuck === 0);
     chk('突破后统兵上限提高 8%', genCapacity(S, g1) === Math.round(cap0 * 1.08) || genCapacity(S, g1) > cap0);
+    S.items.pojun = 0;
     chk('没突破丹不能突破', canBreakthrough(S, g1.id).ok === false);
     S.gold = 20000; S.items.pojun = 30; S.res.copper = 5000000;
     var btTop0 = g1.bt, btCount = 0;
@@ -3408,9 +3512,9 @@
       tick(S7, t7);                                         // 校准 lastTick（避免 dt 包含前面战斗的 10 秒）
       var pr7 = resPointRates(S7);
       chk('多个资源点独立每秒收益（v5.18 均摊：铜 Lv2 3.333 + 粮 Lv1 3.333 + 强化石 Lv2 0.0067 + 黄金 Lv3 0.0025 每秒）', Math.abs(pr7.copper - 12000 / 3600) < 1e-9 && Math.abs(pr7.food - 12000 / 3600) < 1e-9 && Math.abs(pr7.stone_enh - 24 / 3600) < 1e-9 && pr7.stone_amp === 0 && Math.abs(pr7.gold - 9 / 3600) < 1e-9);
-      var c7 = S7.res.copper, f7 = S7.res.food, e7 = S7.items.stone_enh || 0, g7b = S7.gold, rr7 = rates(S7);
+      var c7 = S7.res.copper, f7 = S7.res.food, e7 = S7.items.stone_enh || 0, g7b = S7.gold, rr7 = rates(S7), a7b = S7.items.stone_amp || 0;
       tick(S7, t7 + 1000);
-      chk('tick 1 秒：铜/粮按 rates 增加（v5.18 储量均摊，石/金不再一秒入账）', Math.abs((S7.res.copper - c7) - rr7.copper) < 0.01 && Math.abs((S7.res.food - f7) - rr7.food) < 0.01 && S7.items.stone_enh === e7 && S7.gold === g7b && (S7.items.stone_amp || 0) === 0);
+      chk('tick 1 秒：铜/粮按 rates 增加（v5.18 储量均摊，石/金不再一秒入账）', Math.abs((S7.res.copper - c7) - rr7.copper) < 0.01 && Math.abs((S7.res.food - f7) - rr7.food) < 0.01 && S7.items.stone_enh === e7 && S7.gold === g7b && (S7.items.stone_amp || 0) === a7b);
       tick(S7, rb.expireAt + 500);
       chk('各点独立到期：强化石矿到点归黄巾 → 强化石收益归零；铜/粮/金矿仍在产出', rb.owner === '黄巾' && resPointRates(S7).stone_enh === 0 && Math.abs(resPointRates(S7).copper - 12000 / 3600) < 1e-9 && Math.abs(resPointRates(S7).gold - 9 / 3600) < 1e-9 && Math.abs(resPointRates(S7).food - 12000 / 3600) < 1e-9);
       var acc7 = S7.acc.enh;
@@ -3865,11 +3969,25 @@
       chk('v5.17 商城下架加属性道具（演武令/强兵令/将印/经验书），在售 13 件', shopOrder().length === 13 && ['yanwu','qiangbing','jiangyin','jingyan'].every(function(k){ return shopOrder().indexOf(k) < 0; }) && !!ITEMS.yanwu);
       chk('v5.17 周目加成无限叠加（第 11 周目 +50%、第 21 周目 +100%）', Math.abs(cycleBonus({cycle:11}) - 0.50) < 1e-9 && Math.abs(cycleBonus({cycle:21}) - 1.00) < 1e-9);
     })();
+
+    // ================= v5.19 自检：黄巾全物品加权掉落 =================
+    (function(){
+      chk('v5.19 黄巾掉落次数：Lv1 1 次、Lv30 5 次、携宝营地 +2 次', banditDropRolls(1, false) === 1 && banditDropRolls(30, false) === 5 && banditDropRolls(1, true) === 3);
+      var Sd = newGame(T0 + 980000, {name:'v519', nation:'魏'});
+      var got = {};
+      for(var i = 0; i < 600; i++){ var txt = banditLootDrop(Sd, 1 + (i % 30), i % 4 === 0); if(txt.indexOf('装备') >= 0) got.eq = 1; if(txt.indexOf('宝石') >= 0) got.gem = 1; if(txt.indexOf('道具') >= 0) got.item = 1; if(txt.indexOf('铜 +') >= 0) got.copper = 1; if(txt.indexOf('黄金 +') >= 0) got.gold = 1; }
+      chk('v5.19 600 次掉落样本：装备 / 宝石 / 道具 / 铜 / 黄金 五类都会出', !!got.eq && !!got.gem && !!got.item && !!got.copper && !!got.gold);
+      var anyItem = false, anyEquip = Sd.equips.length > 0, anyGem = false;
+      Object.keys(Sd.items).forEach(function(k){ if(Sd.items[k] > 0) anyItem = true; });
+      Object.keys(Sd.gems).forEach(function(k){ if(Sd.gems[k] > 0) anyGem = true; });
+      chk('v5.19 掉落真实入账（装备 / 宝石 / 物品栏）', anyEquip && anyGem && anyItem);
+      chk('v5.19 掉落池覆盖全部商城道具（含 演武令/强兵令/将印 等）', ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','jiangyin','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','mingjiang','stone_enh','stone_amp'].every(function(k){ return BANDIT_DROP_ITEMS.some(function(x){ return x.k === k; }); }));
+    })();
     return errs;
   }
 
   module.exports = {
-    VERSION: '5.18', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.19', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -3931,6 +4049,7 @@
     TACTIC_MAX: TACTIC_MAX, TACTIC_STEP: TACTIC_STEP, tacticOf: tacticOf, tacticCost: tacticCost, canRaiseTactic: canRaiseTactic, raiseTactic: raiseTactic,
     SIEGE_MAX: SIEGE_MAX, SIEGE_WALL_STEP: SIEGE_WALL_STEP, SIEGE_DEF_STEP: SIEGE_DEF_STEP, siegeLvOf: siegeLvOf, siegeCost: siegeCost, siegeWallCut: siegeWallCut, canUpSiege: canUpSiege, upSiege: upSiege,
     codexFamousN: codexFamousN, codexBonus: codexBonus, codexEquipN: codexEquipN,
+    BANDIT_DROP_ITEMS: BANDIT_DROP_ITEMS, banditDropRolls: banditDropRolls, banditLootDrop: banditLootDrop,
     ENDLESS_MAX_WAVES: ENDLESS_MAX_WAVES, endlessWaveSquads: endlessWaveSquads, endlessArmyOk: endlessArmyOk, runEndless: runEndless,
     canClaimBigQuest: canClaimBigQuest, claimBigQuest: claimBigQuest, mingjiangCandidates: mingjiangCandidates, canUseMingjiang: canUseMingjiang, useMingjiang: useMingjiang,
     QUEST_POOL: QUEST_POOL, questDef: questDef, dailyQuests: dailyQuests, bumpQuest: bumpQuest, canClaimQuest: canClaimQuest, claimQuest: claimQuest,

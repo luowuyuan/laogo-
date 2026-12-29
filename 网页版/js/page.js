@@ -378,7 +378,7 @@ function vmExpBandit(){
   return { cells: cells, lv: lv, canDown: lv > 1, tier: E.banditUnitTier(lv),
     lvText: '守军 ' + fmt(bt) + '（' + E.banditUnitTier(lv) + ' 阶兵）：' + gar,
     boss: { total: fmt(E.bossTotal()), text: '黄巾天公营（Boss）：守军 ' + fmt(E.bossTotal()) + '，守将 ×1.25；胜者保底 1 件橙/红装备 + 黄金 + 强化石/增幅石' },
-    dropText: '胜利 45% 掉 ' + lv + ' 级装备（◆携宝营地再掉一件 + 60% 道具；装备等级 = 黄巾等级）', sel: sel };
+    dropText: 'v5.19 掉落：每场按权重抽 ' + E.banditDropRolls(lv, false) + ' 次（◆携宝营地 +2 次）—— 装备（等级 = 黄巾等级）、宝石、强化石、增幅石、全部商城道具、黄金、铜钱都有机会，等级越高越容易出稀有货。', sel: sel };
 }
 function vmExpCity(){
   var atk = attackableNations(), cn = atk.indexOf(S.cityNation) >= 0 ? S.cityNation : '黄巾';
