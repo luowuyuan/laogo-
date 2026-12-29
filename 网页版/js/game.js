@@ -87,7 +87,7 @@
   };
   var ITEM_ORDER = ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','jiangyin','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','stone_enh','stone_amp'];
   // v5.14：经验书下架（战斗经验已够用），仍保留在 ITEMS 里供旧档道具使用
-  var SHOP_HIDE = ['jingyan'];
+  var SHOP_HIDE = ['jingyan','yanwu','qiangbing','jiangyin'];   // v5.17：加属性类道具一律下架（全靠肝 / 靠爆）
   function shopOrder(){ return ITEM_ORDER.filter(function(k){ return SHOP_HIDE.indexOf(k) < 0; }); }
   var LOOT_POOL = ['pojun','bingshu','jingyan','xisui','xianling','gaoxian','chest_bronze','stone_enh'];
 
@@ -896,6 +896,150 @@
   }
 
 
+  /* ================= v5.17 七国之乱（无限本） =================
+
+     一支队伍连打无限波（每 3 波升一档兵种、兵力 ×1.25^波），直到兵力打光为止；引擎内直接跑完。
+
+     每清 1 波按歼敌战力结算 铜/粮/黄金；每 5 波 +1 国运点；每 10 波 名将令 ×1；每 20 波 红装一件。
+
+     打不过就死兵——所以它是「招兵 → 打七国之乱 → 招兵」的无限循环，也是后期唯一无止境的目标。 */
+
+  var ENDLESS_MAX_WAVES = 200;
+
+  function endlessWaveSquads(wave){
+
+    var tier = 1 + (Math.floor((wave - 1) / 3) % 4);
+
+    var units = BANDIT_TIER_UNITS[tier];
+
+    var n = Math.min(5, 1 + Math.floor(wave / 4));
+
+    var total = 200 * Math.pow(1.25, wave - 1);
+
+    var per = Math.max(1, Math.round(total / n));
+
+    var out = [];
+
+    for(var i = 0; i < n; i++) out.push({unit: units[i % units.length], count: per});
+
+    return out;
+
+  }
+
+  function endlessArmyOk(S, armyId){
+
+    var army = armyById(S, armyId);
+
+    if(!army) return {ok:false, reason:'先去【出征】新建一支队伍'};
+
+    if((S.expeditions || []).length || (S.battleQueue || []).length) return {ok:false, reason:'有部队还在外面，先打完再来'};
+
+    var takes = armyTake(S, army);
+
+    var any = takes.some(function(x){ return x.take > 0; });
+
+    if(!any) return {ok:false, reason:'这支队伍没兵可带（去【兵营】招兵，且武将需空闲）'};
+
+    return {ok:true, army: army, takes: takes};
+
+  }
+
+  function runEndless(S, armyId, nowMs){
+
+    var okr = endlessArmyOk(S, armyId); if(!okr.ok) return okr;
+
+    var army = okr.army, takes = okr.takes;
+
+    S.troops = S.troops || {};
+
+    var pool = [];
+
+    (army.squads || []).forEach(function(sq, i){
+
+      var tk = takes[i]; if(!tk || tk.take <= 0) return;
+
+      pool.push({gid: sq.gid, unit: sq.unit, count: tk.take, gen: genSpecFor(S, {gid: sq.gid, unit: sq.unit, count: tk.take})});
+
+      S.troops[sq.unit] = Math.max(0, (S.troops[sq.unit] || 0) - tk.take);
+
+    });
+
+    var wave = 0, killed = 0, copper = 0, food = 0, gold = 0, pts = 0, mj = 0, reds = [];
+
+    while(wave < ENDLESS_MAX_WAVES){
+
+      var alive = pool.filter(function(x){ return x.count > 0; });
+
+      if(!alive.length) break;
+
+      var w = wave + 1, defSquads = endlessWaveSquads(w), defTotal = 0;
+
+      defSquads.forEach(function(d){ defTotal += d.count; });
+
+      var B = BE.createBattle({title:'七国之乱 · 第 ' + w + ' 波', seed: 20261231 + w,
+
+        atk: {name: S.player.name + '军', tech: engineTech(S), squads: alive.map(function(x){ return {unit: x.unit, count: x.count, gen: x.gen}; })},
+
+        def: {name:'七国叛军', squads: defSquads}});
+
+      var g2 = 0;
+
+      while(!B.done && g2++ < 20000) BE.stepBattle(B);
+
+      B.atk.squads.forEach(function(sq, i){ if(alive[i]) alive[i].count = Math.max(0, sq.count); });
+
+      if(B.winner !== 'atk') break;
+
+      wave = w; killed += defTotal;
+
+      copper += Math.round(defTotal * 1.6); food += Math.round(defTotal * 2.4); gold += Math.max(1, Math.round(defTotal * 0.004));
+
+      if(w % 5 === 0) pts += 1;
+
+      if(w % 10 === 0) mj += 1;
+
+      if(w % 20 === 0) reds.push(equipLabel(rollEquip(S, 6, 6, null, EQUIP_LV_MAX)));
+
+    }
+
+    pool.forEach(function(x){ if(x.count > 0) S.troops[x.unit] = (S.troops[x.unit] || 0) + x.count; });
+
+    var survivors = 0; pool.forEach(function(x){ survivors += x.count; });
+
+    S.res.copper += copper; S.res.food += food; S.gold += gold;
+
+    if(pts) S.natPts = (S.natPts || 0) + pts;
+
+    if(mj) S.items.mingjiang = (S.items.mingjiang || 0) + mj;
+
+    S.endlessBest = Math.max(S.endlessBest || 0, wave);
+
+    S.endlessRuns = (S.endlessRuns || 0) + 1;
+
+    var expGain = wave > 0 ? Math.round(EXP_PER_LV2 * Math.pow(6 + wave * 0.6, 2)) : 0;
+
+    if(expGain){ (army.squads || []).forEach(function(sq){ var gg = genById(S, sq.gid); if(gg) addGenExp(S, gg, expGain); }); }
+
+    var lines = ['守住 ' + wave + ' 波（歼敌 ' + fmt(killed) + '，余兵 ' + fmt(survivors) + '）',
+
+      '铜 +' + fmt(copper) + ' ｜ 粮 +' + fmt(food) + ' ｜ 黄金 +' + fmt(gold)];
+
+    if(pts) lines.push('国运点 +' + pts);
+
+    if(mj) lines.push('名将令 ×' + mj);
+
+    if(reds.length) lines.push('红装：' + reds.join('、'));
+
+    if(expGain) lines.push('参战武将经验 +' + fmt(expGain));
+
+    pushLog(S, '【七国之乱】第 ' + S.endlessRuns + ' 次出征：' + lines.join(' ｜ ') + '（最佳 ' + S.endlessBest + ' 波）', 'l-ok');
+
+    return {ok:true, waves: wave, killed: killed, survivors: survivors, copper: copper, food: food, gold: gold,
+
+      pts: pts, mingjiang: mj, reds: reds, best: S.endlessBest, runs: S.endlessRuns, exp: expGain, lines: lines};
+
+  }
+
   /* v5.16 每日大赏：3 条委托全领 → 领【名将令 ×1 + 黄金 200】；连续 7 天再送 红装 + 黄金 500 */
   function canClaimBigQuest(S, nowMs){
     var qs = dailyQuests(S, nowMs);
@@ -984,7 +1128,7 @@
 
   /* v5.15 周目加成：每多一周目，全军 攻/防/血 +5%（最高 +50%） */
 
-  function cycleBonus(S){ return Math.min(0.50, Math.max(0, (S.cycle || 1) - 1) * 0.05); }
+  function cycleBonus(S){ return Math.max(0, (S.cycle || 1) - 1) * 0.05; }   // v5.17：无限叠加（每通关一次 +5%）
 
   /* ================= v5.14 称号系统（成就称号：达成即永久生效） =================
 
@@ -2774,6 +2918,7 @@
       CITIES.forEach(function(c){ if(!S.cityState[c.c]){ var kk = CITY_KINDS[c.k]; S.cityState[c.c] = {owner: c.nation, wall: kk.wall, wallMax: kk.wall, wallMaxBonus: +(kk.wall / 20000 * 0.01).toFixed(4), gov: null, taxAt: 0}; } });   // v5.13：旧档补齐新增城池
       S.nat = S.nat || {}; S.natPts = S.natPts || 0;   // v5.13 国策
       S.titles = S.titles || {}; S.taxN = S.taxN || 0;   // v5.14 称号
+      S.endlessBest = S.endlessBest || 0; S.endlessRuns = S.endlessRuns || 0;   // v5.17 七国之乱
       S.lastSeenAt = S.lastSeenAt || S.lastTick || 0;     // v5.15 离线收益
       NAT_POLICIES.forEach(function(p){ S.nat[p.id] = Math.max(0, Math.min(NAT_MAX, S.nat[p.id] || 0)); });
       Object.keys(S.cityState).forEach(function(cid){ var cst = S.cityState[cid]; if(!cst) return;
@@ -2883,7 +3028,7 @@
     })();
     chk('5 建筑（书院 + 步/弓/骑/车四大兵营；无资源建筑/大厅）', Object.keys(BUILDINGS).length === 5 && BUILD_ORDER.join() === 'school,inf,arc,cav,cha' && SLOTS === 5 && !BUILDINGS.hall && !BUILDINGS.house && !BUILDINGS.farm && !BUILDINGS.market && !BUILDINGS.mint);
     chk('10 科技（去掉 人口/产量 类）', TECH_ORDER.length === 10 && !TECHS.engineering && !TECHS.farming && !TECHS.irrigation && !TECHS.trade && !TECHS.minting);
-    chk('商城 16 件在售（v5.14：加宝石袋 / 国运令，下架经验书；仍无屯田策 / 封地令）', shopOrder().length === 16 && shopOrder().every(function(k){ return ITEMS[k]; }) && shopOrder().indexOf('jingyan') < 0 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && !ITEMS.tuntian && !ITEMS.fengdi);
+    chk('商城 13 件在售（v5.17：下架 演武令/强兵令/将印；仍无屯田策 / 封地令）', shopOrder().length === 13 && shopOrder().every(function(k){ return ITEMS[k]; }) && shopOrder().indexOf('jingyan') < 0 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && !ITEMS.tuntian && !ITEMS.fengdi);
     chk('无木/铁 资源体系', !BUILDINGS.lumber && !BUILDINGS.mine && !TECHS.logging && !TECHS.smelting && !ITEMS.shenjiang);
     chk('名将名册 ≥ 80 且唯一分配（且不驻本国城池）', FAMOUS_ORDER.length >= 80 && famousAllAssigned() && new Set(FAMOUS_ORDER).size === FAMOUS_ORDER.length &&
       CITIES.every(function(c){ return !c.mg || c.nation === '黄巾' || FAMOUS[c.mg].nation !== c.nation; }));
@@ -3651,7 +3796,7 @@
       chk('v5.14 天工：四营强化满阶 → 获得称号', checkTitles(St).some(function(x){ return x.id === 'tiangong'; }) && St.titles.tiangong === 1);
       ARM_ORDER.forEach(function(a){ St.tactic[a] = TACTIC_MAX; });
       chk('v5.14 兵圣：四阵法满级 → 获得称号', checkTitles(St).some(function(x){ return x.id === 'bingsheng'; }) && St.titles.bingsheng === 1);
-      chk('v5.14 商城：在售 16 件（宝石袋 / 国运令 上架、经验书下架）', shopOrder().length === 16 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && shopOrder().indexOf('jingyan') < 0 && !!ITEMS.jingyan);
+      chk('v5.14 商城：在售 13 件（宝石袋 / 国运令 上架、经验书与加属性道具下架）', shopOrder().length === 13 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && shopOrder().indexOf('jingyan') < 0 && !!ITEMS.jingyan);
       St.items.gem_bag = 1; var og = useItem(St, 'gem_bag');
       chk('v5.14 宝石袋：开出宝石进背包', og.ok === true && gemList(St).length >= 1);
       St.items.guoyun = 1; var gyBefore = natPtsOf(St), og2 = useItem(St, 'guoyun');
@@ -3680,7 +3825,7 @@
       chk('v5.15 离线不足 5 分钟不结算', o2.ok === false);
       So.lastSeenAt = T0 + 940000; var o3 = applyOffline(So, T0 + 940000 + 24 * 3600 * 1000);
       chk('v5.15 离线收益封顶 8 小时（480 分钟）', o3.ok === true && o3.mins === 480);
-      chk('v5.15 周目加成：第 1 周目 0、第 3 周目 +10%、封顶 +50%', cycleBonus({cycle:1}) === 0 && Math.abs(cycleBonus({cycle:3}) - 0.10) < 1e-9 && Math.abs(cycleBonus({cycle:20}) - 0.50) < 1e-9);
+      chk('v5.15/5.17 周目加成：第 1 周目 0、第 3 周目 +10%、无限叠加（20 周目 +95%）', cycleBonus({cycle:1}) === 0 && Math.abs(cycleBonus({cycle:3}) - 0.10) < 1e-9 && Math.abs(cycleBonus({cycle:20}) - 0.95) < 1e-9);
     })();
 
     // ================= v5.16 自检：每日大赏 / 名将令 =================
@@ -3698,11 +3843,26 @@
       Sb.items.mingjiang = 1; Sb.generals = []; for(var gi = 0; gi < genCap(Sb); gi++) Sb.generals.push({id:'x' + gi});
       chk('v5.16 将领名额满时名将令不可用', canUseMingjiang(Sb).ok === false);
     })();
+
+    // ================= v5.17 自检：七国之乱（无限本）/ 周目无限叠加 / 商城下架属性道具 =================
+    (function(){
+      chk('v5.17 七国之乱波次：兵力 ×1.25^波、每 3 波升一档兵种', endlessWaveSquads(1)[0].count === 200 && endlessWaveSquads(2)[0].count === 250 && endlessWaveSquads(4)[0].unit !== endlessWaveSquads(1)[0].unit);
+      var Sz = newGame(T0 + 970000, {name:'v517', nation:'魏'});
+      Sz.troops['民兵'] = 5000;
+      var gz = Sz.generals[0];
+      var az = armyAdd(Sz, T0 + 970000, '无限队');
+      armyAddGen(Sz, az.id, gz.id); armySetUnit(Sz, az.id, 0, '民兵');
+      var rz = runEndless(Sz, az.id, T0 + 970000);
+      chk('v5.17 七国之乱：至少守 1 波、记录最佳波数、有战利品与经验', rz.ok === true && rz.waves >= 1 && Sz.endlessBest === rz.waves && Sz.endlessRuns === 1 && Sz.res.copper > 0 && Sz.res.food > 0 && rz.exp > 0 && rz.killed > 0);
+      chk('v5.17 七国之乱：出战的兵会真死（战后兵池 < 5000）', (Sz.troops['民兵'] || 0) < 5000);
+      chk('v5.17 商城下架加属性道具（演武令/强兵令/将印/经验书），在售 13 件', shopOrder().length === 13 && ['yanwu','qiangbing','jiangyin','jingyan'].every(function(k){ return shopOrder().indexOf(k) < 0; }) && !!ITEMS.yanwu);
+      chk('v5.17 周目加成无限叠加（第 11 周目 +50%、第 21 周目 +100%）', Math.abs(cycleBonus({cycle:11}) - 0.50) < 1e-9 && Math.abs(cycleBonus({cycle:21}) - 1.00) < 1e-9);
+    })();
     return errs;
   }
 
   window.GameEngine = {
-    VERSION: '5.16', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.17', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -3764,6 +3924,7 @@
     TACTIC_MAX: TACTIC_MAX, TACTIC_STEP: TACTIC_STEP, tacticOf: tacticOf, tacticCost: tacticCost, canRaiseTactic: canRaiseTactic, raiseTactic: raiseTactic,
     SIEGE_MAX: SIEGE_MAX, SIEGE_WALL_STEP: SIEGE_WALL_STEP, SIEGE_DEF_STEP: SIEGE_DEF_STEP, siegeLvOf: siegeLvOf, siegeCost: siegeCost, siegeWallCut: siegeWallCut, canUpSiege: canUpSiege, upSiege: upSiege,
     codexFamousN: codexFamousN, codexBonus: codexBonus, codexEquipN: codexEquipN,
+    ENDLESS_MAX_WAVES: ENDLESS_MAX_WAVES, endlessWaveSquads: endlessWaveSquads, endlessArmyOk: endlessArmyOk, runEndless: runEndless,
     canClaimBigQuest: canClaimBigQuest, claimBigQuest: claimBigQuest, mingjiangCandidates: mingjiangCandidates, canUseMingjiang: canUseMingjiang, useMingjiang: useMingjiang,
     QUEST_POOL: QUEST_POOL, questDef: questDef, dailyQuests: dailyQuests, bumpQuest: bumpQuest, canClaimQuest: canClaimQuest, claimQuest: claimQuest,
     OFFLINE_CAP: OFFLINE_CAP, applyOffline: applyOffline, cycleBonus: cycleBonus,

@@ -661,6 +661,17 @@
                 <view class="btn sm" data-act="expres" data-v="{{item.id}}" bindtap="onTap">夺取</view>
               </view>
             </block>
+
+            <!-- v5.17 七国之乱：无限本 -->
+            <view class="panel">
+              <view class="h3">七国之乱（无限本 · 最佳 {{exp.endless.best}} 波 · 已出征 {{exp.endless.runs}} 次）</view>
+              <view class="small">v5.17：一支队伍连打无限波，每 3 波升一档兵种、兵力 ×1.25^波，直到兵力打光为止；每 5 波 +1 国运点、每 10 波 名将令 ×1、每 20 波 红装一件，另有铜粮金与武将经验。打输就死兵——招兵 → 打无限本 → 招兵的无限循环，也是后期终极目标。</view>
+              <view wx:if="{{!exp.endless.armies.length}}" class="hint">（先去【出征】新建一支队伍）</view>
+              <view wx:for="{{exp.endless.armies}}" wx:key="id" class="rowline">
+                <view class="grow"><view><text class="nm">{{item.name}}</text> <text class="small">{{item.n}} 格</text></view><view wx:if="{{!item.can}}" class="small">{{item.reason}}</view></view>
+                <view class="btn sm {{item.can ? 'acc' : 'dis'}}" data-act="endless" data-v="{{item.id}}" bindtap="onTap">杀入七国之乱</view>
+              </view>
+            </view>
           </block>
         </view>
 

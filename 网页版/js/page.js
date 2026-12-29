@@ -447,7 +447,8 @@ function vm_exp(){
     return { id: exp.id, label: expLabel(exp), who: who, pct: pctOf(exp.arriveAt, Math.max(1, exp.arriveAt - exp.departAt), now), left: secTxt(exp.arriveAt - now) };
   });
   var lo = S.lastOutcome, outcome = lo ? { title: lo.title, win: lo.win, meta: '用时 ' + lo.tick + ' 时息', lines: (lo.settle || []) } : null;
-  var out = { marching: marching, form: S.exp ? vmExpForm() : null, sub: S.exp ? '' : (S.expTab || 'bandit'), outcome: outcome, log: S.logs.map(function(l){ return { t: l.text, c: l.cls }; }).slice(-60) };
+  var endless = { best: S.endlessBest || 0, runs: S.endlessRuns || 0, armies: (S.armies || []).map(function(a){ var ok = E.endlessArmyOk(S, a.id); return { id: a.id, name: a.name, n: (a.squads || []).length, can: ok.ok, reason: ok.ok ? '' : ok.reason }; }) };
+  var out = { marching: marching, form: S.exp ? vmExpForm() : null, sub: S.exp ? '' : (S.expTab || 'bandit'), outcome: outcome, endless: endless, log: S.logs.map(function(l){ return { t: l.text, c: l.cls }; }).slice(-60) };
   if(!S.exp){
     if(out.sub === 'bandit') out.bandit = vmExpBandit();
     else if(out.sub === 'city') out.city = vmExpCity();
@@ -704,6 +705,7 @@ window.Page({
       case 'expres': S.tab = 'exp'; S.exp = { kind: 'resource', target: v }; S.formation = []; this.refresh(); break;
       /* 出征 */
       case 'exptab': S.expTab = v; this.refresh(); break;
+      case 'endless':       case 'endless': { var er = E.runEndless(S, v, now); if(!er.ok) wx.showToast({ title: er.reason, icon: 'none' }); else wx.showModal({ title: '七国之乱 · 第 ' + er.runs + ' 次出征', content: er.lines.join(' / '), showCancel: false }); this.refresh(); break; }
       case 'bandit': S.banditSel = Number(v); this.refresh(); break;
       case 'banditlv': r = E.banditLvStep(S, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); this.refresh(); break;
       case 'cityfilter': S.cityNation = v; S.cityPage = 0; this.refresh(); break;

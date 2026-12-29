@@ -201,7 +201,7 @@ expect('遣散 100 民兵（兵池 ' + m1.count + ' → ' + m2.count + '）', pa
 
 // 商城 / 武将 / 酒馆
 tap('tab', 'shop');
-expect('商城 16 件（v5.14 加宝石袋/国运令、下架经验书；含将印/三种宝箱/强化石/增幅石）', page.data.shop.items.length === 16 && page.data.shop.items.some(function(i){ return i.k === 'gem_bag' || i.k === 'guoyun'; }) && !page.data.shop.items.some(function(i){ return i.k === 'jingyan'; }) && ['jiangyin','chest_bronze','chest_silver','chest_gold','stone_enh','stone_amp'].every(function(k){ return page.data.shop.items.some(function(i){ return i.k === k; }); }) && !page.data.shop.items.some(function(i){ return i.k === 'fengdi' || i.k === 'tuntian'; }) && page.data.shop.buffText.indexOf('封地令') < 0 && page.data.shop.buffText.indexOf('屯田策') < 0);
+expect('商城 13 件（v5.17 下架 演武令/强兵令/将印；仍含宝石袋/国运令/宝箱/强化石/增幅石）', page.data.shop.items.length === 13 && page.data.shop.items.some(function(i){ return i.k === 'gem_bag'; }) && page.data.shop.items.some(function(i){ return i.k === 'guoyun'; }) && !page.data.shop.items.some(function(i){ return i.k === 'jingyan' || i.k === 'yanwu' || i.k === 'qiangbing' || i.k === 'jiangyin'; }) && ['chest_bronze','chest_silver','chest_gold','stone_enh','stone_amp'].every(function(k){ return page.data.shop.items.some(function(i){ return i.k === k; }); }) && !page.data.shop.items.some(function(i){ return i.k === 'fengdi' || i.k === 'tuntian'; }) && page.data.shop.buffText.indexOf('封地令') < 0 && page.data.shop.buffText.indexOf('屯田策') < 0);
 tap('buy', 'huangbang'); tap('buy', 'xianling');
 expect('买 招皇榜 + 求贤令', page.data.shop.inv.some(function(i){ return i.k === 'huangbang'; }) && page.data.shop.inv.some(function(i){ return i.k === 'xianling'; }));
 tap('tab', 'gen');
@@ -281,7 +281,8 @@ expect('连点「上」三次 → 回到 1 级、不越界', page.data.exp.bandi
 const i1 = page.data.exp.bandit.cells.filter(function(c){ return c.lv === 1; })[0].i;
 tap('bandit', i1);
 expect('选中 1 级营地 → 出现征讨', page.data.exp.bandit.sel && page.data.exp.bandit.sel.idx === i1);
-tap('expbandit', i1);
+expect('v5.17 出征页有七国之乱（无限本）面板', page.data.exp.endless && page.data.exp.endless.best === 0 && Array.isArray(page.data.exp.endless.armies));
+ tap('expbandit', i1);
 expect('进入队伍选择（尚无队伍）', !!page.data.exp.form && page.data.exp.form.mode === 'pick' && page.data.exp.form.armies.length === 0);
 tap('armynew');
 expect('新建队伍 → 进编队编辑（自动给默认兵种与满编目标兵力）', page.data.exp.form.mode === 'edit' && page.data.exp.form.squads.length === 0);
