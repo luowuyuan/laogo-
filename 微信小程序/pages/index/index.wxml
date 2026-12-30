@@ -304,11 +304,6 @@
           </view>
           <view class="ops"><view class="btn sm" data-act="bagsel" data-v="{{bag.pick.eid}}" bindtap="onTap">取消选择</view></view>
           <view class="h3">镶嵌宝石（孔 {{bag.pick.gemUsed}}/{{bag.pick.gemSlots}}）</view>
-          <view class="ops">
-            <view class="btn sm" data-act="deconall" bindtap="onTap">一键分解（未穿戴 ≤蓝）</view>
-            <view class="btn sm acc" data-act="combineall" bindtap="onTap">一键合成（3 件→1 件）</view>
-          </view>
-          <view class="small">v5.20 一键分解：把所有未穿戴的 白/绿/蓝 装备一次拆成 强化石 / 增幅石 / 铜；一键合成：把 3 件同部位同品质的未穿戴装备反复合成到更高品质，直到合不动为止。</view>
           <view class="small">v5.12 宝石：每级让全军 攻 / 防 / 血 各 +1%（Lv5 封顶 +5%），穿戴后生效；镶嵌免费、可随时卸下放回背包。</view>
           <view wx:if="{{!bag.pick.onGems.length}}" class="hint">（该装备未镶宝石）</view>
           <view wx:for="{{bag.pick.onGems}}" wx:key="i" class="rowline">
@@ -328,6 +323,11 @@
           <view class="small">v5.10 装备词条：紫装起附 1 条（红装 2 条）——锋锐（全军士兵攻击 +2%）/ 坚守（防御 +2%）/ 铁骨（生命 +2%），穿戴后全军生效。</view>
           <view class="small">v5.12 宝石：宝石孔随品质（白0 / 绿1 / 蓝1 / 紫2 / 橙2 / 红3）；点【装备给…】选中一件装备即可在弹出面板里镶嵌 / 卸下宝石；3 颗同种同级可合成高一级（Lv5 封顶）。</view>
           <view class="small">v5.12 套装：同一武将三部位都穿同品质（绿以上）装备 → 全军 攻/防/血 各 +1%×品质（红装套 +6%），当前生效 {{bag.setN}} 套。</view>
+          <view class="ops">
+            <view class="btn sm" data-act="deconall" bindtap="onTap">一键分解（未穿戴 ≤蓝）</view>
+            <view class="btn sm acc" data-act="combineall" bindtap="onTap">一键合成（3 件→1 件）</view>
+          </view>
+          <view class="small">v5.24 一键分解：把所有未穿戴的 白/绿/蓝 装备一次拆成 强化石 / 增幅石 / 铜；一键合成：把 3 件同部位同品质的未穿戴装备反复合成到更高品质，直到合不动为止。</view>
           <view wx:if="{{!bag.equips.length}}" class="hint">（还没有装备：去商城买宝箱开，或打黄巾、攻破城池缴获）</view>
           <view wx:for="{{bag.equips}}" wx:key="id" class="gcard {{item.picking ? 'sel' : ''}}">
             <view>
@@ -545,6 +545,14 @@
         <view class="panel">
           <view class="h2">出征</view>
           <view class="h3">出征即开战（无行军耗时）</view>
+          <view wx:if="{{exp.pendingBattle}}" class="opbox">
+            <view class="small">有 {{exp.pendingBattle}} 场战斗已抵达、还没打完（比如中途退出了页面）。</view>
+            <view class="ops"><view class="btn sm acc" data-act="tobattle" bindtap="onTap">回到战场</view></view>
+          </view>
+          <view wx:if="{{exp.stuck}}" class="opbox">
+            <view class="small">{{exp.stuckText}}</view>
+            <view class="ops"><view class="btn sm acc" data-act="repair" bindtap="onTap">修复出征状态</view></view>
+          </view>
           <view wx:if="{{!exp.marching.length}}" class="hint">（点下方目标 → 选队伍 → 立刻进场）</view>
           <view wx:for="{{exp.marching}}" wx:key="id" class="item">
             <view class="grow">

@@ -897,6 +897,56 @@
   }
 
 
+  /* ================= v5.24 卡出征修复 =================
+
+     把所有「状态是出征中、但已不在任何待战部队里」的武将放回空闲；
+
+     并清掉队列里已经没有任何可上阵武将的异常战斗，避免一直开不了战。 */
+
+  function pendingMarchIds(S){
+
+    var ids = {};
+
+    (S.expeditions || []).forEach(function(e){ (e.squads || []).forEach(function(sq){ if(sq.gid) ids[sq.gid] = 1; }); });
+
+    (S.battleQueue || []).forEach(function(e){ (e.squads || []).forEach(function(sq){ if(sq.gid) ids[sq.gid] = 1; }); });
+
+    return ids;
+
+  }
+
+  function stuckMarchCount(S){
+
+    var ids = pendingMarchIds(S), n = 0;
+
+    (S.generals || []).forEach(function(g){ if(g.state === 'march' && !ids[g.id]) n++; });
+
+    return n;
+
+  }
+
+  function repairMarch(S){
+
+    var ids = pendingMarchIds(S), n = 0;
+
+    (S.generals || []).forEach(function(g){ if(g.state === 'march' && !ids[g.id]){ g.state = 'idle'; n++; } });
+
+    var before = (S.battleQueue || []).length;
+
+    S.battleQueue = (S.battleQueue || []).filter(function(e){
+
+      return (e.squads || []).some(function(sq){ var g = sq.gid ? genById(S, sq.gid) : null; return g && g.state === 'march'; });
+
+    });
+
+    var dropped = before - S.battleQueue.length;
+
+    if(n || dropped) pushLog(S, '【修复】放出 ' + n + ' 名卡在出征状态的武将' + (dropped ? ('，清理 ' + dropped + ' 场异常战斗') : ''), 'l-sys');
+
+    return {ok: n > 0 || dropped > 0, n: n, dropped: dropped};
+
+  }
+
   /* ================= v5.22 城池养成（城建等级 → 提高基础税率） =================
 
      己方城池可花 铜 + 粮 升级城建（上限 30 级，费用每级 ×1.5）：每级 基础税率 +10%，
@@ -4187,11 +4237,23 @@
       chk('v5.22 城建上限 30 级', canDevCity(Sc2, cidD).ok === false && canDevCity(Sc2, cidD).reason.indexOf('已满') >= 0);
       chk('v5.22 只能经营己方城池', canDevCity(Sc2, cityIdOf('吴', 1)).ok === false);
     })();
+
+    // ================= v5.24 自检：卡出征修复 =================
+    (function(){
+      var Sr = newGame(T0 + 1010000, {name:'v524', nation:'魏'});
+      var gr = Sr.generals[0]; gr.state = 'march';
+      chk('v5.24 识别卡在出征中的武将', stuckMarchCount(Sr) === 1);
+      var rp = repairMarch(Sr);
+      chk('v5.24 修复：不在任何部队里的「出征中」武将回到空闲', rp.ok === true && rp.n === 1 && gr.state === 'idle' && stuckMarchCount(Sr) === 0);
+      var ga2 = Sr.generals[1]; ga2.state = 'march';
+      Sr.expeditions = [{id:'x1', kind:'bandit', targetId:0, squads:[{gid: ga2.id, unit:'民兵', count:10}], arriveAt: T0 + 1020000}];
+      chk('v5.24 真在出征的武将不被误放', stuckMarchCount(Sr) === 0 && repairMarch(Sr).ok === false && ga2.state === 'march');
+    })();
     return errs;
   }
 
   window.GameEngine = {
-    VERSION: '5.22', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.24', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -4256,6 +4318,7 @@
     BANDIT_DROP_ITEMS: BANDIT_DROP_ITEMS, banditDropRolls: banditDropRolls, banditLootDrop: banditLootDrop,
     ENDLESS_MAX_WAVES: ENDLESS_MAX_WAVES, endlessWaveSquads: endlessWaveSquads, endlessArmyOk: endlessArmyOk, runEndless: runEndless,
     CITY_DEV_MAX: CITY_DEV_MAX, CITY_DEV_STEP: CITY_DEV_STEP, CITY_DEV_COST: CITY_DEV_COST, cityDevOf: cityDevOf, cityDevCost: cityDevCost, canDevCity: canDevCity, devCity: devCity,
+    pendingMarchIds: pendingMarchIds, stuckMarchCount: stuckMarchCount, repairMarch: repairMarch,
     collectTaxAll: collectTaxAll, deconstructAll: deconstructAll, combineAll: combineAll,
     canClaimBigQuest: canClaimBigQuest, claimBigQuest: claimBigQuest, mingjiangCandidates: mingjiangCandidates, canUseMingjiang: canUseMingjiang, useMingjiang: useMingjiang,
     QUEST_POOL: QUEST_POOL, questDef: questDef, dailyQuests: dailyQuests, bumpQuest: bumpQuest, canClaimQuest: canClaimQuest, claimQuest: claimQuest,

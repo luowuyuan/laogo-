@@ -229,11 +229,12 @@ function vm_bag(){
   var pick = null;
   if(sel){
     var selSlots = E.gemSlotsOf(sel), selGems = (sel.gems || []);
+    var govIdsB = {}; Object.keys(S.cityState || {}).forEach(function(cid){ var csb = S.cityState[cid]; if(csb && csb.gov) govIdsB[csb.gov] = 1; });
     pick = { eid: sel.id, label: E.equipLabel(sel), slotName: E.EQUIP_SLOT_NAME[sel.slot],
       gemSlots: selSlots, gemUsed: selGems.length, gemFull: selGems.length >= selSlots,
       onGems: selGems.map(function(k, i){ return { i: i, name: E.gemName(k) }; }),
       gemOpts: E.gemList(S).map(function(g){ return { k: g.k, name: g.name + ' Lv' + g.lv + '（×' + g.n + ' · ' + g.attr + ' +' + g.step + '%）' }; }),
-      gens: S.generals.map(function(g){
+      gens: S.generals.filter(function(g){ return !govIdsB[g.id]; }).map(function(g){
       var cur = g.equip ? g.equip[sel.slot] : null, ce = cur ? E.equipById(S, cur) : null;
       return { id: g.id, name: (g.famous ? '★ ' : '') + clsName(g) + '·' + g.name + ' Lv' + g.lv,
         cur: ce ? ('该部位已穿 ' + E.equipLabel(ce) + '（替换后旧装回背包）') : '该部位空', can: g.state !== 'march', reason: g.state === 'march' ? '出征中' : '' };
@@ -461,7 +462,9 @@ function vm_exp(){
   });
   var lo = S.lastOutcome, outcome = lo ? { title: lo.title, win: lo.win, meta: '用时 ' + lo.tick + ' 时息', lines: (lo.settle || []) } : null;
   var endless = { best: S.endlessBest || 0, runs: S.endlessRuns || 0, armies: (S.armies || []).map(function(a){ var ok = E.endlessArmyOk(S, a.id); return { id: a.id, name: a.name, n: (a.squads || []).length, can: ok.ok, reason: ok.ok ? '' : ok.reason }; }) };
-  var out = { marching: marching, form: S.exp ? vmExpForm() : null, sub: S.exp ? '' : (S.expTab || 'bandit'), outcome: outcome, endless: endless, log: S.logs.map(function(l){ return { t: l.text, c: l.cls }; }).slice(-60) };
+  var stuckN = E.stuckMarchCount(S);
+  var pendingBattle = (S.battleQueue || []).length;
+  var out = { pendingBattle: pendingBattle, marching: marching, form: S.exp ? vmExpForm() : null, sub: S.exp ? '' : (S.expTab || 'bandit'), outcome: outcome, endless: endless, stuck: stuckN, stuckText: stuckN ? ('有 ' + stuckN + ' 名武将卡在「出征中」状态（无法编队/换装）—— 点【修复出征状态】把他们放回空闲') : '', log: S.logs.map(function(l){ return { t: l.text, c: l.cls }; }).slice(-60) };
   if(!S.exp){
     if(out.sub === 'bandit') out.bandit = vmExpBandit();
     else if(out.sub === 'city') out.city = vmExpCity();
@@ -497,7 +500,7 @@ window.Page({
     this.setData({ canvasH: canvasH });
     var saved = loadSave();
     S = saved || null;
-    if(saved){ E.tick(S, Date.now()); var og = E.applyOffline(S, Date.now()); if(og && og.ok) wx.showModal({ title: '离线收益', content: '离线 ' + og.mins + ' 分钟（上限 8 小时）：铜 +' + fmt(og.copper) + '、粮 +' + fmt(og.food), showCancel: false }); }
+    if(saved){ E.tick(S, Date.now()); var rp0 = E.repairMarch(S); var og = E.applyOffline(S, Date.now()); if(og && og.ok) wx.showModal({ title: '离线收益', content: '离线 ' + og.mins + ' 分钟（上限 8 小时）：铜 +' + fmt(og.copper) + '、粮 +' + fmt(og.food), showCancel: false }); }
     this.refresh();
   },
   onShow: function(){
@@ -722,7 +725,9 @@ window.Page({
       case 'expres': S.tab = 'exp'; S.exp = { kind: 'resource', target: v }; S.formation = []; this.refresh(); break;
       /* 出征 */
       case 'exptab': S.expTab = v; this.refresh(); break;
-      case 'endless':       case 'endless': { var er = E.runEndless(S, v, now); if(!er.ok) wx.showToast({ title: er.reason, icon: 'none' }); else wx.showModal({ title: '七国之乱 · 第 ' + er.runs + ' 次出征', content: er.lines.join(' / '), showCancel: false }); this.refresh(); break; }
+      case 'endless':       case 'tobattle': { this.maybeOpenBattle(); if(!battle) wx.showToast({ title: '没有待打的战斗', icon: 'none' }); this.refresh(); break; }
+      case 'repair': { var rep2 = E.repairMarch(S); if(!rep2.ok) wx.showToast({ title: '没有卡住的武将', icon: 'none' }); else wx.showToast({ title: '已放出 ' + rep2.n + ' 名武将' + (rep2.dropped ? ('、清理 ' + rep2.dropped + ' 场异常战斗') : ''), icon: 'none' }); this.maybeOpenBattle(); this.refresh(); break; }
+      case 'endless': { var er = E.runEndless(S, v, now); if(!er.ok) wx.showToast({ title: er.reason, icon: 'none' }); else wx.showModal({ title: '七国之乱 · 第 ' + er.runs + ' 次出征', content: er.lines.join(' / '), showCancel: false }); this.refresh(); break; }
       case 'bandit': S.banditSel = Number(v); this.refresh(); break;
       case 'banditlv': r = E.banditLvStep(S, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); this.refresh(); break;
       case 'cityfilter': S.cityNation = v; S.cityPage = 0; this.refresh(); break;
