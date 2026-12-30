@@ -238,6 +238,7 @@
               <view class="btn sm {{item.can ? '' : 'dis'}}" data-act="claimfamous" data-v="{{item.name}}" bindtap="onTap">招入</view>
             </view>
           </view>
+          <view wx:if="{{gen.govText}}" class="small">{{gen.govText}}</view>
           <view wx:for="{{gen.list}}" wx:key="id" class="gcard">
             <view>
               <text wx:if="{{item.famous}}" class="tag bt">名将</text>
@@ -303,6 +304,11 @@
           </view>
           <view class="ops"><view class="btn sm" data-act="bagsel" data-v="{{bag.pick.eid}}" bindtap="onTap">取消选择</view></view>
           <view class="h3">镶嵌宝石（孔 {{bag.pick.gemUsed}}/{{bag.pick.gemSlots}}）</view>
+          <view class="ops">
+            <view class="btn sm" data-act="deconall" bindtap="onTap">一键分解（未穿戴 ≤蓝）</view>
+            <view class="btn sm acc" data-act="combineall" bindtap="onTap">一键合成（3 件→1 件）</view>
+          </view>
+          <view class="small">v5.20 一键分解：把所有未穿戴的 白/绿/蓝 装备一次拆成 强化石 / 增幅石 / 铜；一键合成：把 3 件同部位同品质的未穿戴装备反复合成到更高品质，直到合不动为止。</view>
           <view class="small">v5.12 宝石：每级让全军 攻 / 防 / 血 各 +1%（Lv5 封顶 +5%），穿戴后生效；镶嵌免费、可随时卸下放回背包。</view>
           <view wx:if="{{!bag.pick.onGems.length}}" class="hint">（该装备未镶宝石）</view>
           <view wx:for="{{bag.pick.onGems}}" wx:key="i" class="rowline">
@@ -432,6 +438,7 @@
           <!-- 国家城池分组 -->
           <block wx:else>
             <view class="h3">{{map.city.name}}</view>
+            <view class="ops"><view class="btn sm {{map.taxAll.n ? 'acc' : 'dis'}}" data-act="taxall" bindtap="onTap">一键征收（{{map.taxAll.n}} 城可征 · 铜{{map.taxAll.copper}} 粮{{map.taxAll.food}}）</view></view>
             <view class="pager">
               <view class="btn sm {{map.city.pager.prevOff ? 'dis' : ''}}" data-act="mappage" data-v="-1" bindtap="onTap">◀ 上一页</view>
               <text>{{map.city.pager.label}}</text>

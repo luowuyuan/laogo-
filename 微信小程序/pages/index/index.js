@@ -175,7 +175,8 @@ function vm_barrack(){
 }
 function vm_gen(){
   var now = Date.now();
-  var list = S.generals.map(function(g){
+  var govOf = {}; Object.keys(S.cityState || {}).forEach(function(cid){ var cs = S.cityState[cid]; if(cs && cs.gov) govOf[cs.gov] = cid; });   // v5.20 城主不上武将页
+  var list = S.generals.filter(function(g){ return !govOf[g.id]; }).map(function(g){
     var h = E.canBreakthrough(S, g.id), bt = g.bt || 0;
     var rc = E.canRebirth(S, g.id), hit = E.squadOfGen(S, g.id), capG = E.genCapacity(S, g);
     // v5.6：带兵显示「实带 / 统兵上限」（实带按兵池实扣，不再拿目标值充数）
@@ -217,7 +218,7 @@ function vm_gen(){
     { key: 'gaoxian', n: S.items.gaoxian || 0, label: '高级求贤令×' + (S.items.gaoxian || 0) + '（保底≥85）' },
     { key: 'huangbang', n: S.items.huangbang || 0, label: '招皇榜×' + (S.items.huangbang || 0) + '（保底≥92）' }
   ];
-  return { cap: E.genCap(S), captives: captives, list: list, pending: pending,
+  return { cap: E.genCap(S), captives: captives, list: list, pending: pending, govN: Object.keys(govOf).length, govText: Object.keys(govOf).length ? ('城主 ' + Object.keys(govOf).length + ' 人在外任职（【地图】→ 己方城池可撤任）') : '',
     tavern: { canRefresh: cd <= 0, cdText: cd > 0 ? ('冷却 ' + secTxt(cd)) : '', list: tav, ling: ling,
       canDaily: E.canDailyFree(S, now).ok, dailyLeft: E.canDailyFree(S, now).ok ? 1 : 0 } };
 }
@@ -353,13 +354,16 @@ function vm_map(){
     var govG = mineS ? E.govOf(S, sc.c) : null;
     detail = { c: sc.c, n: sc.n, title: sc.n + ' · ' + sc.k + ' · ' + E.NATIONS[sc.nation].name + (mineS ? '（我军）' : '') + ' ｜ 城墙 ' + fmt(css.wall) + '/' + fmt(css.wallMax),
       gar: '守军 ' + fmt(gt2) + '：' + gar.map(function(g){ return g.unit + '×' + fmt(g.count); }).join('、'), mg: mgText, mine: mineS,
-      govText: mineS ? (govG ? ('城主：' + clsName(govG) + '·' + govG.name + ' Lv' + govG.lv + '（征收 ×' + (1 + 0.01 * (govG.lv || 1)).toFixed(2) + '）') : '城主：未设（征收 ×0.5）') : '',
+      govText: mineS ? (govG ? ('城主：' + clsName(govG) + '·' + govG.name + '（成长 ' + govG.growth + ' · 征收 ×' + (1 + (govG.growth || 0) / 100).toFixed(2) + '）') : '城主：未设（征收 ×0.5）') : '',
       hasGov: !!govG,
       taxText: mineS && txI ? ('本次可征：铜 +' + fmt(txI.copper) + ' 粮 +' + fmt(txI.food) + ' ｜ ' + (txI.ready ? '可征收' : ('冷却 ' + Math.ceil(txI.left / 60000) + ' 分'))) : '',
       taxReady: !!(txI && txI.ready),
       govOpts: mineS ? S.generals.filter(function(g){ return g.state !== 'march' && E.govCityOf(S, g.id) !== sc.c; }).slice(0, 10).map(function(g){ return { id: g.id, name: clsName(g) + '·' + g.name + ' Lv' + g.lv }; }) : [] };
   }
-  return { mn: mn, chips: chips, head: head, mode: 'city', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, titles: titles, quests: questPanel, city: { name: E.NATIONS[nat].name + ' · ' + list.length + ' 城（已据 ' + mineCnt + '）', pager: pg, list: rows, detail: detail } };
+  var nowTax = Date.now(), taxReadyN = 0, taxCopper = 0, taxFood = 0;
+  Object.keys(S.cityState || {}).forEach(function(cid){ if(!E.isMine(S, cid)) return; var ti = E.taxInfo(S, cid, nowTax); if(ti && ti.ready){ taxReadyN++; taxCopper += ti.copper; taxFood += ti.food; } });
+  var taxAll = { n: taxReadyN, copper: fmt(taxCopper), food: fmt(taxFood) };
+  return { mn: mn, chips: chips, head: head, mode: 'city', change: change, empire: empire, ach: ach, codex: codex, nat: natPanel, titles: titles, quests: questPanel, taxAll: taxAll, city: { name: E.NATIONS[nat].name + ' · ' + list.length + ' 城（已据 ' + mineCnt + '）', pager: pg, list: rows, detail: detail } };
 }
 function vmExpBandit(){
   var lv = Math.max(1, S.banditLv || 1), cells = [];
@@ -421,7 +425,7 @@ function vmExpForm(){
         tip: full ? '' : (t.want < cap ? ('目标未设满（现设 ' + fmt(t.want) + '）—— 点「满编」设满目标 ' + fmt(cap)) : ('兵池不足：目标 ' + fmt(t.want) + '，' + sq.unit + ' 只够带 ' + fmt(t.take) + '（兵池 ×' + fmt(poolN) + '）—— 去【兵营】补招')),
         state: g.state === 'march' ? '出征中' : '待命' };
     }).filter(Boolean);
-    var free = S.generals.filter(function(g){ return !a.squads.some(function(sq){ return sq.gid === g.id; }); }).map(function(g){
+    var free = S.generals.filter(function(g){ return !a.squads.some(function(sq){ return sq.gid === g.id; }) && !E.govCityOf(S, g.id); }).map(function(g){
       return { id: g.id, famous: !!g.famous, text: (g.famous ? '★ ' : '') + clsName(g) + '·' + g.name + ' Lv' + fmt(g.lv) + (g.bt ? (' 突' + g.bt) : '') + ' ｜ 武' + fmt(E.genWu(S, g)) + ' 智' + fmt(E.genZhi(S, g)) + ' 统' + fmt(E.genTong(S, g)) + ' ｜ 统兵 ' + fmt(E.genCapacity(S, g)) + (g.state === 'march' ? ' · 出征中' : '') };
     });
     return { mode: 'edit', target: targetTitle(exp.kind, exp.target), intel: targetIntel(exp.kind, exp.target), name: a.name, squads: squads, free: free, full: a.squads.length >= 5 };
@@ -598,6 +602,8 @@ Page({
         } });
         break;
       }
+      case 'deconall': { var dr = E.deconstructAll(S, 3); if(!dr.ok) wx.showToast({ title: dr.reason, icon: 'none' }); else wx.showModal({ title: '一键分解 ' + dr.n + ' 件（≤蓝）', content: '强化石 +' + dr.stone_enh + (dr.stone_amp ? ('、增幅石 +' + dr.stone_amp) : '') + '、铜 +' + fmt(dr.copper), showCancel: false }); this.refresh(); break; }
+      case 'combineall': { var cr0 = E.combineAll(S); if(!cr0.ok) wx.showToast({ title: cr0.reason, icon: 'none' }); else wx.showToast({ title: '一键合成 ' + cr0.n + ' 次', icon: 'none' }); this.refresh(); break; }
       case 'deeq': {
         var dqe = E.equipById(S, v), dqLbl = dqe ? E.equipLabel(dqe) : '', dqV = dqe ? E.deconstructValue(dqe) : null;
         if(!dqe || !dqV) break;
@@ -616,6 +622,7 @@ Page({
       case 'bigq': r = E.claimBigQuest(S); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showModal({ title: '每日大赏（连续 ' + r.streak + ' 天）', content: r.lines.join('、'), showCancel: false }); this.refresh(); break;
       case 'claimq': r = E.claimQuest(S, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '委托奖励：金+' + r.gold + ' 铜+' + fmt(r.copper) + ' 粮+' + fmt(r.food), icon: 'none' }); this.refresh(); break;
       case 'nat': r = E.upNat(S, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: E.natPolicy(v).name + ' → ' + r.lv + ' 级', icon: 'none' }); this.refresh(); break;
+      case 'taxall': { var tar = E.collectTaxAll(S, now); if(!tar.ok) wx.showToast({ title: tar.reason, icon: 'none' }); else wx.showModal({ title: '一键征收 ' + tar.n + ' 城', content: '铜 +' + fmt(tar.copper) + '、粮 +' + fmt(tar.food), showCancel: false }); this.refresh(); break; }
       case 'tax': { var tr = E.collectTax(S, v); if(!tr.ok) wx.showToast({ title: tr.reason, icon: 'none' }); else wx.showToast({ title: '征收：铜+' + fmt(tr.copper) + ' 粮+' + fmt(tr.food), icon: 'none' }); this.refresh(); break; }
       case 'gov': { var gr = E.appointGov(S, v, d.g); if(!gr.ok) wx.showToast({ title: gr.reason, icon: 'none' }); else wx.showToast({ title: '已委任城主', icon: 'none' }); this.refresh(); break; }
       case 'ungov': { var ur = E.unappointGov(S, v); if(!ur.ok) wx.showToast({ title: ur.reason, icon: 'none' }); this.refresh(); break; }

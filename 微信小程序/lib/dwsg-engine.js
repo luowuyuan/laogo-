@@ -896,6 +896,104 @@
   }
 
 
+  /* ================= v5.20 一键征收：把所有可征收的己方城池一次收完 ================= */
+
+  function collectTaxAll(S, nowMs){
+
+    var n = 0, copper = 0, food = 0;
+
+    Object.keys(S.cityState || {}).forEach(function(cid){
+
+      if(!isMine(S, cid)) return;
+
+      var info = taxInfo(S, cid, nowMs);
+
+      if(!info || !info.ready) return;
+
+      var r = collectTax(S, cid, nowMs);
+
+      if(r.ok){ n++; copper += r.copper; food += r.food; }
+
+    });
+
+    if(n > 0) pushLog(S, '【一键征收】' + n + ' 城共得：铜 +' + fmt(copper) + ' 粮 +' + fmt(food), 'l-buy');
+
+    return {ok:n > 0, n:n, copper:copper, food:food, reason: n > 0 ? '' : '没有可征收的城池（都在冷却中）'};
+
+  }
+
+  /* v5.20 一键分解：分解所有未穿戴、且品质 ≤ maxQ（默认蓝）的装备 */
+
+  function deconstructAll(S, maxQ){
+
+    var cap = (maxQ === undefined || maxQ === null) ? 3 : maxQ;
+
+    var list = (S.equips || []).filter(function(e){ return !e.owner && (e.q || 1) <= cap; });
+
+    if(!list.length) return {ok:false, reason:'没有可分解的装备（未穿戴且品质 ≤ ' + EQUIP_Q[cap].name + '）', n:0};
+
+    var st = 0, am = 0, cu = 0;
+
+    list.forEach(function(e){
+
+      var v = deconstructValue(e); if(!v) return;
+
+      st += v.stone_enh; am += v.stone_amp || 0; cu += v.copper;
+
+    });
+
+    S.items.stone_enh = (S.items.stone_enh || 0) + st;
+
+    if(am) S.items.stone_amp = (S.items.stone_amp || 0) + am;
+
+    S.res.copper += cu;
+
+    var ids = list.map(function(e){ return e.id; });
+
+    S.equips = (S.equips || []).filter(function(e){ return ids.indexOf(e.id) < 0; });
+
+    if(ids.indexOf(S.bagSel) >= 0) S.bagSel = null;
+
+    pushLog(S, '【一键分解】' + list.length + ' 件（≤' + EQUIP_Q[cap].name + '）→ 强化石×' + st + (am ? (' 增幅石×' + am) : '') + ' 铜+' + fmt(cu), 'l-sys');
+
+    return {ok:true, n:list.length, stone_enh:st, stone_amp:am, copper:cu};
+
+  }
+
+  /* v5.20 一键合成：反复把「3 件同部位同品质的未穿戴装备」合成到更高品质，直到再也合不了 */
+
+  function combineAll(S){
+
+    var made = 0, guard = 0;
+
+    while(guard++ < 200){
+
+      var done = false;
+
+      for(var q = 1; q <= 5 && !done; q++){
+
+        for(var si = 0; si < EQUIP_SLOTS.length; si++){
+
+          var sl = EQUIP_SLOTS[si];
+
+          var r = canCombineEquip(S, sl, q);
+
+          if(r.ok){ combineEquip(S, sl, q); made++; done = true; break; }
+
+        }
+
+      }
+
+      if(!done) break;
+
+    }
+
+    if(!made) return {ok:false, reason:'没有可合成的（需 3 件同部位同品质未穿戴装备）', n:0};
+
+    return {ok:true, n:made};
+
+  }
+
   /* ================= v5.19 黄巾全物品加权掉落 =================
 
      每个等级、每个营地的黄巾都按权重掉东西：强化石 / 增幅石 / 装备（按黄巾等级）/ 宝石 / 全部商城道具 / 黄金。
@@ -1405,7 +1503,7 @@
 
     var base = cityTaxBase(cityId), g = govOf(S, cityId);
 
-    var mult = g ? (1 + 0.01 * (g.lv || 1)) : 0.5;
+    var mult = g ? (1 + (g.growth || 0) / 100) : 0.5;   // v5.20：按成长算，成长 57 → ×1.57
 
     return {copper: Math.round(base.copper * mult), food: Math.round(base.food * mult), mult: mult, gov: g};
 
@@ -1444,6 +1542,7 @@
     var r = canAppointGov(S, cityId, gid); if(!r.ok) return r;
 
     S.cityState[cityId].gov = gid;
+    (S.armies || []).forEach(function(a){ a.squads = (a.squads || []).filter(function(sq){ return sq.gid !== gid; }); });   // v5.20：上任即离开编队（城主不参战）
 
     var g = genById(S, gid);
 
@@ -3877,7 +3976,7 @@
       var gn = Sn.generals[0];
       var ap = appointGov(Sn, cidN, gn.id);
       var tx1 = taxInfo(Sn, cidN, T0 + 910000 + TAX_CD + 1);
-      chk('v5.13 委任城主：征收 ×(1+城主等级×1%)、冷却后可再征', ap.ok === true && govOf(Sn, cidN) && Math.abs(tx1.mult - (1 + 0.01 * gn.lv)) < 1e-9 && tx1.ready === true && tx1.copper > 800);
+      chk('v5.13/5.20 委任城主：征收 ×(1+成长/100)、冷却后可再征', ap.ok === true && govOf(Sn, cidN) && Math.abs(tx1.mult - (1 + gn.growth / 100)) < 1e-9 && tx1.ready === true && tx1.copper > 800);
       var rc1 = collectTax(Sn, cidN, T0 + 910000 + TAX_CD + 2);
       chk('v5.13 有城主征收全额到账', rc1.ok === true && rc1.copper === tx1.copper && rc1.food === tx1.food);
       var other = cityIdOf('魏', 4);
@@ -3983,11 +4082,32 @@
       chk('v5.19 掉落真实入账（装备 / 宝石 / 物品栏）', anyEquip && anyGem && anyItem);
       chk('v5.19 掉落池覆盖全部商城道具（含 演武令/强兵令/将印 等）', ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','jiangyin','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','mingjiang','stone_enh','stone_amp'].every(function(k){ return BANDIT_DROP_ITEMS.some(function(x){ return x.k === k; }); }));
     })();
+
+    // ================= v5.20 自检：一键征收 / 城主 / 一键分解与合成 =================
+    (function(){
+      var Sv = newGame(T0 + 990000, {name:'v520', nation:'魏'});
+      var cidV = cityIdOf('魏', 3), gv = Sv.generals[0];
+      var inArmy = armyAdd(Sv, T0 + 990000, '测试队'); armyAddGen(Sv, inArmy.id, gv.id);
+      appointGov(Sv, cidV, gv.id);
+      chk('v5.20 委任城主：从编队里摘出（不再参战）', armyById(Sv, inArmy.id).squads.length === 0 && govCityOf(Sv, gv.id) === cidV);
+      var tv = taxYield(Sv, cidV);
+      chk('v5.20 城池征收加成按成长算（成长 ' + gv.growth + ' → ×' + (1 + gv.growth / 100).toFixed(2) + '）', Math.abs(tv.mult - (1 + gv.growth / 100)) < 1e-9);
+      var allr = collectTaxAll(Sv, T0 + 990000);
+      chk('v5.20 一键征收：一次收完所有可征城池（60 城）', allr.ok === true && allr.n === 60 && allr.copper > 0 && allr.food > 0 && collectTaxAll(Sv, T0 + 990001).ok === false);
+      for(var i = 0; i < 5; i++) rollEquip(Sv, 1, 1, 'weapon', 1);
+      var eqN0 = Sv.equips.length, st0 = Sv.items.stone_enh || 0;
+      var da = deconstructAll(Sv, 1);
+      chk('v5.20 一键分解：未穿戴白装全部拆成强化石（' + da.n + ' 件）', da.ok === true && da.n === eqN0 && Sv.equips.length === 0 && (Sv.items.stone_enh || 0) === st0 + eqN0);
+      chk('v5.20 一键分解：没有可拆的装备时给出原因', deconstructAll(Sv, 1).ok === false);
+      for(var j = 0; j < 3; j++) rollEquip(Sv, 1, 1, 'armor', 1);
+      var ca2 = combineAll(Sv);
+      chk('v5.20 一键合成：3 件白甲 → 1 件绿甲', ca2.ok === true && ca2.n === 1 && Sv.equips.some(function(e){ return e.q === 2 && e.slot === 'armor'; }));
+    })();
     return errs;
   }
 
   module.exports = {
-    VERSION: '5.19', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.20', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -4051,6 +4171,7 @@
     codexFamousN: codexFamousN, codexBonus: codexBonus, codexEquipN: codexEquipN,
     BANDIT_DROP_ITEMS: BANDIT_DROP_ITEMS, banditDropRolls: banditDropRolls, banditLootDrop: banditLootDrop,
     ENDLESS_MAX_WAVES: ENDLESS_MAX_WAVES, endlessWaveSquads: endlessWaveSquads, endlessArmyOk: endlessArmyOk, runEndless: runEndless,
+    collectTaxAll: collectTaxAll, deconstructAll: deconstructAll, combineAll: combineAll,
     canClaimBigQuest: canClaimBigQuest, claimBigQuest: claimBigQuest, mingjiangCandidates: mingjiangCandidates, canUseMingjiang: canUseMingjiang, useMingjiang: useMingjiang,
     QUEST_POOL: QUEST_POOL, questDef: questDef, dailyQuests: dailyQuests, bumpQuest: bumpQuest, canClaimQuest: canClaimQuest, claimQuest: claimQuest,
     OFFLINE_CAP: OFFLINE_CAP, applyOffline: applyOffline, cycleBonus: cycleBonus,
