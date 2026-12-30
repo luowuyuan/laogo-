@@ -262,7 +262,7 @@
             </view>
             <view class="ops">
               <view class="btn sm {{item.canBt ? '' : 'dis'}}" data-act="bt" data-v="{{item.id}}" bindtap="onTap">突破{{item.bt + 1}}阶（{{item.btRate}}%）</view>
-              <text class="small">需突破丹×1（有{{item.pojun}}）· 铜{{item.btCost}} · 上限 10 阶{{item.canBt ? '' : ' · ' + item.btReason}}</text>
+              <text class="small">需突破丹×1（有{{item.pojun}}）{{item.canBt ? '' : ' · ' + item.btReason}}</text>
             </view>
             <view class="ops">
               <view class="btn xs {{item.bingshu > 0 ? '' : 'dis'}}" data-act="usekey" data-v="bingshu" data-gid="{{item.id}}" bindtap="onTap">兵书×{{item.bingshu}}</view>
@@ -343,8 +343,8 @@
             <view class="ops">
               <view wx:if="{{item.equipped}}" class="btn sm" data-act="unequip" data-v="{{item.id}}" bindtap="onTap">卸下</view>
               <view wx:else class="btn sm acc" data-act="bagsel" data-v="{{item.id}}" bindtap="onTap">{{item.picking ? '取消选择' : '装备给…'}}</view>
-              <view class="btn sm acc {{item.canEnh ? '' : 'dis'}}" data-act="enh" data-v="{{item.id}}" bindtap="onTap">{{item.enhBtn}}（石{{item.enhStone}}·铜{{item.enhCopper}}）</view>
-              <view class="btn sm {{item.canAmp ? 'acc' : 'dis'}}" data-act="amp" data-v="{{item.id}}" bindtap="onTap">{{item.ampBtn}}（石{{item.ampStone}}·铜{{item.ampCopper}}）</view>
+              <view class="btn sm acc {{item.canEnh ? '' : 'dis'}}" data-act="enh" data-v="{{item.id}}" bindtap="onTap">{{item.enhBtn}}（强化石×{{item.enhStone}}）</view>
+              <view class="btn sm {{item.canAmp ? 'acc' : 'dis'}}" data-act="amp" data-v="{{item.id}}" bindtap="onTap">{{item.ampBtn}}（增幅石×{{item.ampStone}}）</view>
               <view wx:if="{{item.canDrop}}" class="btn sm red" data-act="dropequip" data-v="{{item.id}}" bindtap="onTap">丢弃</view>
               <view wx:if="{{item.canDecon}}" class="btn sm" data-act="deeq" data-v="{{item.id}}" bindtap="onTap">{{item.deconBtn}}</view>
               <view wx:if="{{item.canCombine}}" class="btn sm acc" data-act="combine" data-slot="{{item.combineSlot}}" data-q="{{item.combineQ}}" bindtap="onTap">{{item.combineBtn}}</view>

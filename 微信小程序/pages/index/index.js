@@ -107,11 +107,11 @@ var HELP_LIST = [
  },
  {
   "t": "城池",
-  "d": "地图页点己方城池：可【委任城主】（城主不上阵，也不出现在武将 / 编队 / 装备候选里）、【征收】（30 分钟一次，倍率 = 1 + 城主成长/100，无城主 ×0.5）、【城建升级】（铜+粮，每级基础税率 +10%，无上限）。城建与城主在城破易主时清空。"
+  "d": "城池守军对齐黄巾等级：小城 ≈20 级黄巾、县城 24、郡城 28、州城 33、都城 38（指数上升），城墙同步加强。地图页点己方城池：可【委任城主】（城主不上阵，也不出现在武将 / 编队 / 装备候选里）、【征收】（30 分钟一次，倍率 = 1 + 城主成长/100，无城主 ×0.5）、【城建升级】（铜+粮，每级基础税率 +10%，无上限）。城建与城主在城破易主时清空。"
  },
  {
   "t": "资源点",
-  "d": "占领 1 小时，总储量制（采完即枯竭，重归黄巾换新矿）：铜 12,000 / 粮 24,000 / 强化石 24 / 增幅石 8 / 黄金 6，均 ×等级。"
+  "d": "占领 1 小时，总储量制（采完即枯竭，重归黄巾换新矿）：铜 120,000 / 粮 240,000 / 强化石 240 / 增幅石 80 / 黄金 60，均 ×等级。"
  },
  {
   "t": "七国之乱",
@@ -312,7 +312,7 @@ function vm_bag(){
       canEnh: ce.ok, enhReason: ce.ok ? '' : ce.reason, enhStone: c.stone, enhCopper: fmt(c.copper),
       enhBtn: '强化 +' + ((e.enh || 0) + 1),
       canAmp: ca.ok, ampReason: ca.ok ? '' : ca.reason, ampStone: ac.stone, ampCopper: fmt(ac.copper), ampReq: E.ampReqEnh(e),
-      ampBtn: (e.amp || 0) >= E.AMP_MAX ? '已增幅满 5 重' : ('增幅 ' + ((e.amp || 0) + 1) + ' 重'),
+      ampBtn: '增幅 ' + ((e.amp || 0) + 1) + ' 重',
       canDrop: !owner, canDecon: !owner, deconBtn: '分解（石' + dv.stone_enh + (dv.stone_amp ? '·增' + dv.stone_amp : '') + '·铜' + fmt(dv.copper) + '）',
       canCombine: false, combineBtn: '', combineSlot: e.slot, combineQ: e.q || 1, picking: S.bagSel === e.id };
   });

@@ -103,11 +103,11 @@
     '黄巾':{name:'黄巾',  color:'#9a7b2a', full:'黄巾贼',   capitalName:'广宗'}
   };
   var CITY_KINDS = {
-    '小城': {wall:45000,  garrison:[['轻步兵',600],['弩兵',600]],                              rep:200,  fiefCost:3000,  gold:80,  gw:60,  gz:55,  glv:10},
-    '县城': {wall:75000,  garrison:[['轻步兵',900],['弩兵',750],['重骑兵',450]],                rep:400,  fiefCost:5000,  gold:120, gw:75,  gz:65,  glv:15},
-    '郡城': {wall:120000, garrison:[['重步兵',1050],['强弩兵',900],['重骑兵',750],['弩车',300]],  rep:600,  fiefCost:8000,  gold:180, gw:90,  gz:80,  glv:20},
-    '州城': {wall:165000, garrison:[['近卫兵',1800],['强弩兵',1500],['铁骑兵',1200],['重弩车',450]], rep:900, fiefCost:12000, gold:260, gw:105, gz:95,  glv:25},
-    '都城': {wall:225000, garrison:[['近卫兵',3000],['强弩兵',2250],['铁骑兵',2250],['重弩车',750],['投石车',750]], rep:1200, fiefCost:20000, gold:400, gw:120, gz:105, glv:30}
+    '小城': {wall:240000,  garrison:[['轻步兵',600],['弩兵',600]],                              rep:200,  fiefCost:3000,  gold:80,  gw:60,  gz:55,  glv:10},
+    '县城': {wall:360000,  garrison:[['轻步兵',900],['弩兵',750],['重骑兵',450]],                rep:400,  fiefCost:5000,  gold:120, gw:75,  gz:65,  glv:15},
+    '郡城': {wall:520000, garrison:[['重步兵',1050],['强弩兵',900],['重骑兵',750],['弩车',300]],  rep:600,  fiefCost:8000,  gold:180, gw:90,  gz:80,  glv:20},
+    '州城': {wall:700000, garrison:[['近卫兵',1800],['强弩兵',1500],['铁骑兵',1200],['重弩车',450]], rep:900, fiefCost:12000, gold:260, gw:105, gz:95,  glv:25},
+    '都城': {wall:900000, garrison:[['近卫兵',3000],['强弩兵',2250],['铁骑兵',2250],['重弩车',750],['投石车',750]], rep:1200, fiefCost:20000, gold:400, gw:120, gz:105, glv:30}
   };
   // 每国 45 城（下标 0 都城；1–4 州城；5–14 郡城；15–34 县城；35–44 小城）
   var CITY_NAMES = {
@@ -185,11 +185,11 @@
   // v5.8 资源点：5 类 × 40 坑；每秒产出 = 等级 × per（下调到合理量级）
   // v5.18：资源点改为「占领 1 小时内的总储量」制（挖完即枯竭，重归黄巾换新矿）
   var RES_TYPES = {
-    food:      {name:'粮田',     ch:'粮',     total:24000},
-    copper:    {name:'铜矿',     ch:'铜',     total:12000},
-    stone_enh: {name:'强化石矿', ch:'强化石', total:24},
-    stone_amp: {name:'增幅石矿', ch:'增幅石', total:8},
-    gold:      {name:'金矿',     ch:'黄金',   total:6}
+    food:      {name:'粮田',     ch:'粮',     total:240000},
+    copper:    {name:'铜矿',     ch:'铜',     total:120000},
+    stone_enh: {name:'强化石矿', ch:'强化石', total:240},
+    stone_amp: {name:'增幅石矿', ch:'增幅石', total:80},
+    gold:      {name:'金矿',     ch:'黄金',   total:60}
   };
   var RES_ORDER = ['food','copper','stone_enh','stone_amp','gold'];
   var RES_N = 40;                    // 资源点坑位 40 个
@@ -2743,10 +2743,25 @@
   /* ================= 世界：守军 / 敌将 ================= */
   var CLS_OF_TYPE = {'步':'步', '弓':'弓', '骑':'骑', '车':'勇'};
   function mkEnemyGen(name, unit, wu, zhi, lv){ return {name:name, cls: CLS_OF_TYPE[UNITS[unit].type], wu:wu, zhi:zhi, lv:lv}; }
+  /* v5.26：城池守军按「等效黄巾等级」生成——小城 20 级、县城 24、郡城 28、州城 33、都城 38（指数上升） */
+  var CITY_LV = {'小城':20, '县城':24, '郡城':28, '州城':33, '都城':38};
+  function cityGarrisonSquads(city){
+    var clv = CITY_LV[city.k] || 20;
+    var tier = Math.max(1, Math.min(4, 1 + Math.floor((clv - 1) / 3)));
+    var units = BANDIT_TIER_UNITS[tier];
+    var per = Math.max(1, Math.round(BANDIT_BASE * Math.pow(BANDIT_GROW, clv - 1)));
+    var n = Math.min(5, 3 + Math.floor((clv - 20) / 6));
+    var out = [];
+    for(var i = 0; i < n; i++) out.push([units[i % units.length], per]);
+    return out;
+  }
   function cityGarrison(city){
-    var k = CITY_KINDS[city.k];
+    var k = CITY_KINDS[city.k], clv = CITY_LV[city.k] || 20;
+    var gs = Math.max(1, Math.round(BANDIT_GEN_BASE * Math.pow(BANDIT_GEN_GROW, clv - 1)));
     var names = ['守将·' + city.n + '校尉', '守将·' + city.n + '都尉', '守将·' + city.n + '司马', '守将·' + city.n + '将军', '守将·' + city.n + '大将'];
-    return k.garrison.map(function(g, i){ return {unit: g[0], count: g[1], gen: mkEnemyGen(names[i % names.length], g[0], k.gw + i * 2, k.gz + i * 2, k.glv + i * 2)}; });
+    return cityGarrisonSquads(city).map(function(g, i){
+      return {unit: g[0], count: g[1], gen: mkEnemyGen(names[i % names.length], g[0], gs + i * 2, Math.round(gs * 0.9) + i * 2, clv + i * 2)};
+    });
   }
   var PGEN = {'步':{name:'都尉甲', wu:82, zhi:78}, '弓':{name:'都尉乙', wu:92, zhi:62}, '骑':{name:'都尉丙', wu:90, zhi:64}, '车':{name:'都尉丁', wu:84, zhi:70}};
   function playerGen(S, unit){
@@ -3514,8 +3529,8 @@
     chk('黄金不足不能买', buyItem(S, 'pojun').ok === false);
     S.gold = 5000;
     // —— 刷城掉名将（唯一）：攻黄巾小城（idx 5–11，驻汉室名将 华雄/张奂/…；小城城防弱适合自检）——
-    S.generals.forEach(function(g){ g.tong = 2000; });
-    while(S.generals.length < 4) S.generals.push(mkGeneral('测试将' + S.genSeq, '骑', 80, 70, 2000, 70, S));
+    S.generals.forEach(function(g){ g.talent.tong = 300000; recalcGen(g); });   // v5.26：城防已对齐 20 级黄巾
+    while(S.generals.length < 4) S.generals.push(mkGeneral('测试将' + S.genSeq, '骑', 80, 70, 300000, 70, S));
     var gs = S.generals;
     var hjCap = cityIdOf('黄巾', 5);
     var mgName = CITY_MAP[hjCap].mg;
@@ -3523,15 +3538,15 @@
     S.troops['近卫兵'] = 800; S.troops['强弩兵'] = 300; S.troops['投石车'] = 300; S.troops['冲城车'] = 300;
     var T1 = T0 + 200000;
     S.cityState[hjCap].wall = 20000;   // v5.25：测试用薄墙（真实城墙已加强）
-    S.troops['近卫兵'] = 2000; S.troops['强弩兵'] = 900; S.troops['投石车'] = 900; S.troops['冲城车'] = 900;
-    var r2 = startExpedition(S, 'siege', hjCap, [{gid:gs[0].id, unit:'近卫兵', count:2000}, {gid:gs[1].id, unit:'强弩兵', count:300}], T1);
+    S.troops['近卫兵'] = 80000; S.troops['强弩兵'] = 20000; S.troops['投石车'] = 20000; S.troops['冲城车'] = 20000;
+    var r2 = startExpedition(S, 'siege', hjCap, [{gid:gs[0].id, unit:'近卫兵', count:80000}, {gid:gs[1].id, unit:'强弩兵', count:20000}], T1);
     chk('可对黄巾城池攻城', r2.ok === true);
     tick(S, T1 + 10000);
     var o2 = runQueuedBattles(S)[0];
     chk('无器械：守军溃但城门未破', o2.win === true && o2.captured === false && S.cityState[hjCap].owner === '黄巾');
     var gold1 = S.gold;
-    S.troops['近卫兵'] = 2000; S.troops['强弩兵'] = 900; S.troops['投石车'] = 900; S.troops['冲城车'] = 900;
-    var r3 = startExpedition(S, 'siege', hjCap, [{gid:gs[0].id, unit:'近卫兵', count:2000}, {gid:gs[1].id, unit:'强弩兵', count:300}, {gid:gs[2].id, unit:'投石车', count:300}, {gid:gs[3].id, unit:'冲城车', count:300}], T1 + 30000);
+    S.troops['近卫兵'] = 80000; S.troops['强弩兵'] = 20000; S.troops['投石车'] = 20000; S.troops['冲城车'] = 20000;
+    var r3 = startExpedition(S, 'siege', hjCap, [{gid:gs[0].id, unit:'近卫兵', count:80000}, {gid:gs[1].id, unit:'强弩兵', count:20000}, {gid:gs[2].id, unit:'投石车', count:20000}, {gid:gs[3].id, unit:'冲城车', count:20000}], T1 + 30000);
     chk('带器械可攻城', r3.ok === true);
     tick(S, T1 + 40000);
     var o3 = runQueuedBattles(S)[0];
@@ -3687,8 +3702,8 @@
     chk('存读档保留部队、装备与上限加成（v5.8：将印 50 读档裁到 20）', !!S3 && S3.armies.length === S.armies.length && S3.armies[0].squads.length === 2 && S3.buffs.jiangyin === 20 && S3.equips.length === S.equips.length && !!S3.generals[0].equip);
     // ================= v5.3 资源点 / 黄巾指数 / 统一战利品 自检 =================
     // 资源点：5 类倍率（每秒 = 等级 × 倍率）
-    chk('v5.25 资源点单级总储量（已上调）：铜 12000 / 粮 24000 / 强化石 24 / 增幅石 8 / 黄金 6', RES_TYPES.copper.total === 12000 && RES_TYPES.food.total === 24000 && RES_TYPES.stone_enh.total === 24 && RES_TYPES.stone_amp.total === 8 && RES_TYPES.gold.total === 6 && RES_ORDER.length === 5 && RES_N === 40 && RES_HOLD_MS === 3600000);
-    chk('resYield = 等级 × 单级总储量（v5.25 Lv3：铜 36000 / 粮 72000 / 强化石 72 / 增幅石 24 / 黄金 18）', Math.abs(resYield('copper', 3) - 36000) < 1e-9 && Math.abs(resYield('food', 3) - 72000) < 1e-9 && Math.abs(resYield('stone_enh', 3) - 72) < 1e-9 && Math.abs(resYield('stone_amp', 3) - 24) < 1e-9 && Math.abs(resYield('gold', 3) - 18) < 1e-9);
+    chk('v5.26 资源点单级总储量（再 ×10）：铜 120000 / 粮 240000 / 强化石 240 / 增幅石 80 / 黄金 60', RES_TYPES.copper.total === 120000 && RES_TYPES.food.total === 240000 && RES_TYPES.stone_enh.total === 240 && RES_TYPES.stone_amp.total === 80 && RES_TYPES.gold.total === 60 && RES_ORDER.length === 5 && RES_N === 40 && RES_HOLD_MS === 3600000);
+    chk('resYield = 等级 × 单级总储量（v5.26 Lv3：铜 360000 / 粮 720000 / 强化石 720 / 增幅石 240 / 黄金 180）', Math.abs(resYield('copper', 3) - 360000) < 1e-9 && Math.abs(resYield('food', 3) - 720000) < 1e-9 && Math.abs(resYield('stone_enh', 3) - 720) < 1e-9 && Math.abs(resYield('stone_amp', 3) - 240) < 1e-9 && Math.abs(resYield('gold', 3) - 180) < 1e-9);
     // 黄巾：每级指数上升 + 每 3 级跨兵种等级
     chk('黄巾每级兵力指数上升（每队 ×' + BANDIT_GROW + '：Lv1 150 → Lv13 ' + banditSquadCount(13) + '）', banditSquadCount(1) === BANDIT_BASE && banditSquadCount(2) === Math.round(BANDIT_BASE * BANDIT_GROW) && banditSquadCount(13) > 10 * banditSquadCount(1) && banditSquadCount(12) > 5 * banditSquadCount(1));
     (function(){
@@ -3724,12 +3739,12 @@
       rd.type = 'food'; rd.lv = 1; rd.owner = '我'; rd.expireAt = t7 + 3600000;
       tick(S7, t7);                                         // 校准 lastTick（避免 dt 包含前面战斗的 10 秒）
       var pr7 = resPointRates(S7);
-      chk('多个资源点独立每秒收益（v5.25 均摊，总量 ×2）', Math.abs(pr7.copper - 24000 / 3600) < 1e-9 && Math.abs(pr7.food - 24000 / 3600) < 1e-9 && Math.abs(pr7.stone_enh - 48 / 3600) < 1e-9 && pr7.stone_amp === 0 && Math.abs(pr7.gold - 18 / 3600) < 1e-9);
+      chk('多个资源点独立每秒收益（v5.26 总量 ×10）', Math.abs(pr7.copper - 240000 / 3600) < 1e-9 && Math.abs(pr7.food - 240000 / 3600) < 1e-9 && Math.abs(pr7.stone_enh - 480 / 3600) < 1e-9 && pr7.stone_amp === 0 && Math.abs(pr7.gold - 180 / 3600) < 1e-9);
       var c7 = S7.res.copper, f7 = S7.res.food, e7 = S7.items.stone_enh || 0, g7b = S7.gold, rr7 = rates(S7), a7b = S7.items.stone_amp || 0;
       tick(S7, t7 + 1000);
       chk('tick 1 秒：铜/粮按 rates 增加（v5.18 储量均摊，石/金不再一秒入账）', Math.abs((S7.res.copper - c7) - rr7.copper) < 0.01 && Math.abs((S7.res.food - f7) - rr7.food) < 0.01 && S7.items.stone_enh === e7 && S7.gold === g7b && (S7.items.stone_amp || 0) === a7b);
       tick(S7, rb.expireAt + 500);
-      chk('各点独立到期：强化石矿到点归黄巾 → 强化石收益归零；铜/粮/金矿仍在产出', rb.owner === '黄巾' && resPointRates(S7).stone_enh === 0 && Math.abs(resPointRates(S7).copper - 24000 / 3600) < 1e-9 && Math.abs(resPointRates(S7).gold - 18 / 3600) < 1e-9 && Math.abs(resPointRates(S7).food - 24000 / 3600) < 1e-9);
+      chk('各点独立到期：强化石矿到点归黄巾 → 强化石收益归零；铜/粮/金矿仍在产出', rb.owner === '黄巾' && resPointRates(S7).stone_enh === 0 && Math.abs(resPointRates(S7).copper - 240000 / 3600) < 1e-9 && Math.abs(resPointRates(S7).gold - 180 / 3600) < 1e-9 && Math.abs(resPointRates(S7).food - 240000 / 3600) < 1e-9);
       var acc7 = S7.acc.enh;
       tick(S7, ra.expireAt + 1000);
       chk('其余点到 1 小时后同样到期：重归黄巾并重随类别等级，资源点收益清零', ra.owner === '黄巾' && rc.owner === '黄巾' && rd.owner === '黄巾' && ra.expireAt === 0 && !!RES_TYPES[rc.type] && rc.lv >= 1 && rc.lv <= 5 && resPointRates(S7).copper + resPointRates(S7).gold + resPointRates(S7).food === 0);
@@ -4251,7 +4266,7 @@
   }
 
   module.exports = {
-    VERSION: '5.25', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.26', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -4316,6 +4331,7 @@
     BANDIT_DROP_ITEMS: BANDIT_DROP_ITEMS, banditDropRolls: banditDropRolls, banditLootDrop: banditLootDrop,
     ENDLESS_MAX_WAVES: ENDLESS_MAX_WAVES, endlessWaveSquads: endlessWaveSquads, endlessArmyOk: endlessArmyOk, runEndless: runEndless,
     CITY_DEV_MAX: CITY_DEV_MAX, CITY_DEV_STEP: CITY_DEV_STEP, CITY_DEV_COST: CITY_DEV_COST, cityDevOf: cityDevOf, cityDevCost: cityDevCost, canDevCity: canDevCity, devCity: devCity,
+    CITY_LV: CITY_LV, cityGarrisonSquads: cityGarrisonSquads,
     pendingMarchIds: pendingMarchIds, stuckMarchCount: stuckMarchCount, repairMarch: repairMarch,
     collectTaxAll: collectTaxAll, deconstructAll: deconstructAll, combineAll: combineAll,
     canClaimBigQuest: canClaimBigQuest, claimBigQuest: claimBigQuest, mingjiangCandidates: mingjiangCandidates, canUseMingjiang: canUseMingjiang, useMingjiang: useMingjiang,
