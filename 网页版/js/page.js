@@ -342,7 +342,9 @@ function vm_map(){
   var rows = list.slice(pg.pg * PAGE_SIZE, pg.pg * PAGE_SIZE + PAGE_SIZE).map(function(ct){
     var st = S.cityState[ct.c], gt = 0; E.cityGarrison(ct).forEach(function(g){ gt += g.count; });
     var mine = E.isMine(S, ct.c), fief = mine ? E.fiefOf(S, ct.c) : null;
-    return { c: ct.c, n: ct.n, meta: ct.k + ' · ' + ct.talent + ' ｜ 守军 ' + fmt(gt) + ' ｜ 墙 ' + fmt(st.wall), mine: mine, sel: S.mapSel === ct.c,
+    var govG0 = mine ? E.govOf(S, ct.c) : null;
+    return { c: ct.c, n: ct.n, meta: ct.k + ' · ' + ct.talent + ' ｜ 守军 ' + fmt(gt) + ' ｜ 墙 ' + fmt(st.wall) + (mine ? (' ｜ ' + (govG0 ? ('城主 ' + clsName(govG0) + '·' + govG0.name) : '无城主')) : ''), mine: mine, sel: S.mapSel === ct.c,
+      govTxt: mine ? (govG0 ? ('城主 ' + clsName(govG0) + '·' + govG0.name) : '无城主') : '', hasGov: !!govG0,
       mg: (ct.mg && !mine && !E.famousNameTaken(S, ct.mg)) ? ct.mg : '', hasFief: !!fief, fiefLv: fief ? fief.city === S.home ? '主城' : '' : '' };
   });
   var sc = E.CITY_MAP[S.mapSel] || E.CITY_MAP[E.cityIdOf(nat, 0)], detail = null;
@@ -363,7 +365,8 @@ function vm_map(){
       devText: mineS ? ('城建 Lv' + E.cityDevOf(S, sc.c) + '/' + E.CITY_DEV_MAX + '（基础税率 +' + Math.round(E.cityDevOf(S, sc.c) * E.CITY_DEV_STEP * 100) + '%）') : '',
       devCan: mineS && E.canDevCity(S, sc.c).ok, devReason: mineS ? (E.canDevCity(S, sc.c).reason || '') : '',
       devCostText: mineS ? ('铜 ' + fmt(E.cityDevCost(S, sc.c).copper) + ' · 粮 ' + fmt(E.cityDevCost(S, sc.c).food)) : '',
-      govOpts: mineS ? S.generals.filter(function(g){ return g.state !== 'march' && E.govCityOf(S, g.id) !== sc.c; }).slice(0, 10).map(function(g){ return { id: g.id, name: clsName(g) + '·' + g.name + ' Lv' + g.lv }; }) : [] };
+      govOpts: mineS ? S.generals.filter(function(g){ return g.state !== 'march' && !E.govCityOf(S, g.id); }).slice(0, 12).map(function(g){ return { id: g.id, name: clsName(g) + '·' + g.name + ' 成长' + g.growth }; }) : [],
+      govUsedN: Object.keys(S.cityState || {}).filter(function(cid){ return S.cityState[cid] && S.cityState[cid].gov; }).length };
   }
   var nowTax = Date.now(), taxReadyN = 0, taxCopper = 0, taxFood = 0;
   Object.keys(S.cityState || {}).forEach(function(cid){ if(!E.isMine(S, cid)) return; var ti = E.taxInfo(S, cid, nowTax); if(ti && ti.ready){ taxReadyN++; taxCopper += ti.copper; taxFood += ti.food; } });

@@ -451,6 +451,8 @@
                   <text wx:if="{{item.mine}}"> </text>
                   <text class="nm">{{item.n}}</text>
                   <text wx:if="{{item.mg}}" class="tag bt"> ★名将 {{item.mg}}</text>
+                  <text wx:if="{{item.mine && item.hasGov}}" class="tag ok"> {{item.govTxt}}</text>
+                  <text wx:if="{{item.mine && !item.hasGov}}" class="tag"> 无城主</text>
                 </view>
                 <view class="small">{{item.meta}}</view>
               </view>
@@ -477,6 +479,8 @@
                   <view class="btn sm {{map.city.detail.devCan ? 'acc' : 'dis'}}" data-act="devcity" data-v="{{map.city.detail.c}}" bindtap="onTap">城建升级（{{map.city.detail.devCostText}}）</view>
                   <view wx:if="{{map.city.detail.hasGov}}" class="btn sm" data-act="ungov" data-v="{{map.city.detail.c}}" bindtap="onTap">撤城主</view>
                 </view>
+                <view class="small">可委任武将（已在任的 {{map.city.detail.govUsedN}} 人已隐藏）：</view>
+                <view wx:if="{{!map.city.detail.govOpts.length}}" class="hint">（没有空闲武将可委任——去招将或撤回其它城池的城主）</view>
                 <view wx:if="{{map.city.detail.govOpts.length}}" class="ops">
                   <view wx:for="{{map.city.detail.govOpts}}" wx:key="id" class="btn sm" data-act="gov" data-v="{{map.city.detail.c}}" data-g="{{item.id}}" bindtap="onTap">委任 {{item.name}}</view>
                 </view>
