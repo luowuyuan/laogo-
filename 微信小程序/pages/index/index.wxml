@@ -64,7 +64,13 @@
     <view wx:if="{{helpOpen}}" class="panel">
       <view class="h2">帮助 · 玩法速查</view>
       <view wx:for="{{help.list}}" wx:key="t" class="rowline"><view class="grow"><view><text class="nm">{{item.t}}</text></view><view class="small">{{item.d}}</view></view></view>
-      <view class="ops"><view class="btn sm" data-act="help" bindtap="onTap">关闭</view></view>
+      <view class="ops"><view class="btn sm" data-act="help" bindtap="onTap">关闭</view><view class="btn sm red" data-act="cheat" bindtap="onTap">{{cheatOpen ? '收起作弊器' : '作弊器'}}</view></view>
+      <block wx:if="{{cheatOpen}}">
+        <view class="h3">作弊器</view>
+        <view class="ops">
+          <view wx:for="{{cheat.list}}" wx:key="k" class="btn sm" data-act="cheatadd" data-v="{{item.k}}" bindtap="onTap">{{item.name}}</view>
+        </view>
+      </block>
     </view>
 
     <scroll-view class="main" scroll-y enable-flex>

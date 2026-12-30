@@ -948,6 +948,35 @@
 
   }
 
+  /* ================= v5.33 作弊器（调试 / 挽回存档用） ================= */
+  var CHEAT_LIST = [
+    {k:'copper', name:'铜 +100万'}, {k:'food', name:'粮 +100万'}, {k:'gold', name:'黄金 +5000'},
+    {k:'stone_enh', name:'强化石 +200'}, {k:'stone_amp', name:'增幅石 +100'},
+    {k:'pojun', name:'突破丹 +20'}, {k:'bingshu', name:'兵书 +20'}, {k:'xisui', name:'洗髓丹 +20'},
+    {k:'natPts', name:'国运点 +20'}, {k:'mingjiang', name:'名将令 +5'}, {k:'gem', name:'各色宝石 +5'},
+    {k:'tactic', name:'四阵法 +5 级'}, {k:'dev', name:'己方全城城建 +5'}
+  ];
+  function cheatAdd(S, key){
+    switch(key){
+      case 'copper': S.res.copper = (S.res.copper || 0) + 1e6; break;
+      case 'food': S.res.food = (S.res.food || 0) + 1e6; break;
+      case 'gold': S.gold = (S.gold || 0) + 5000; break;
+      case 'stone_enh': S.items.stone_enh = (S.items.stone_enh || 0) + 200; break;
+      case 'stone_amp': S.items.stone_amp = (S.items.stone_amp || 0) + 100; break;
+      case 'pojun': S.items.pojun = (S.items.pojun || 0) + 20; break;
+      case 'bingshu': S.items.bingshu = (S.items.bingshu || 0) + 20; break;
+      case 'xisui': S.items.xisui = (S.items.xisui || 0) + 20; break;
+      case 'natPts': S.natPts = (S.natPts || 0) + 20; break;
+      case 'mingjiang': S.items.mingjiang = (S.items.mingjiang || 0) + 5; break;
+      case 'gem': GEMS.forEach(function(g){ for(var lv = 1; lv <= GEM_MAX; lv++) addGem(S, g.id, lv, 5); }); break;
+      case 'tactic': ARM_ORDER.forEach(function(a){ S.tactic = S.tactic || {}; S.tactic[a] = (S.tactic[a] || 0) + 5; }); break;
+      case 'dev': Object.keys(S.cityState || {}).forEach(function(cid){ if(isMine(S, cid)) S.cityState[cid].dev = (S.cityState[cid].dev || 0) + 5; }); break;
+      default: return {ok:false, reason:'无此选项'};
+    }
+    pushLog(S, '【作弊器】' + (CHEAT_LIST.filter(function(x){ return x.k === key; })[0] || {name:key}).name, 'l-sys');
+    return {ok:true};
+  }
+
   /* ================= v5.30 收益随「已剿最高黄巾等级」成长 =================
      lootScale = 最高已剿黄巾等级：Lv1 → ×1、Lv10 → ×10、Lv30 → ×30（上限 30 级）。
      城池征收与资源点总储量都乘这个系数（城主成长、城建税率另算）。 */
@@ -4291,7 +4320,7 @@
   }
 
   module.exports = {
-    VERSION: '5.32', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.33', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -4356,7 +4385,7 @@
     BANDIT_DROP_ITEMS: BANDIT_DROP_ITEMS, banditDropRolls: banditDropRolls, banditLootDrop: banditLootDrop,
     ENDLESS_MAX_WAVES: ENDLESS_MAX_WAVES, endlessWaveSquads: endlessWaveSquads, endlessArmyOk: endlessArmyOk, runEndless: runEndless,
     CITY_DEV_MAX: CITY_DEV_MAX, CITY_DEV_STEP: CITY_DEV_STEP, CITY_DEV_COST: CITY_DEV_COST, cityDevOf: cityDevOf, cityDevCost: cityDevCost, canDevCity: canDevCity, devCity: devCity,
-    CITY_LV: CITY_LV, cityGarrisonSquads: cityGarrisonSquads, lootScale: lootScale,
+    CITY_LV: CITY_LV, cityGarrisonSquads: cityGarrisonSquads, lootScale: lootScale, CHEAT_LIST: CHEAT_LIST, cheatAdd: cheatAdd,
     pendingMarchIds: pendingMarchIds, stuckMarchCount: stuckMarchCount, repairMarch: repairMarch,
     collectTaxAll: collectTaxAll, deconstructAll: deconstructAll, combineAll: combineAll,
     canClaimBigQuest: canClaimBigQuest, claimBigQuest: claimBigQuest, mingjiangCandidates: mingjiangCandidates, canUseMingjiang: canUseMingjiang, useMingjiang: useMingjiang,

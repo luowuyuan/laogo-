@@ -139,6 +139,7 @@ var HELP_LIST = [
  }
 ];
 var helpOpen = false;
+var cheatOpen = false;
 
 /* ================= 存档 ================= */
 function loadSave(){
@@ -572,7 +573,7 @@ Page({
 
   refresh: function(){
     if(!S){ this.setData({ started: false, start: vmStart() }); return; }
-    var patch = { started: true, res: vmRes(S), tab: S.tab, helpOpen: helpOpen, help: { list: HELP_LIST }, battlePending: (S.battleQueue || []).length };
+    var patch = { started: true, res: vmRes(S), tab: S.tab, helpOpen: helpOpen, help: { list: HELP_LIST }, cheatOpen: cheatOpen, cheat: { list: (E.CHEAT_LIST || []) }, battlePending: (S.battleQueue || []).length };
     try{ patch[S.tab] = VM[S.tab](); }catch(err){
       console.error('[VM]' + S.tab + ' 渲染出错', err);
       patch[S.tab] = null;
@@ -610,6 +611,8 @@ Page({
     switch(act){
       case 'tab': S.tab = v; S.exp = null; this.refresh(); break;
       case 'help': helpOpen = !helpOpen; this.refresh(); break;
+      case 'cheat': cheatOpen = !cheatOpen; this.refresh(); break;
+      case 'cheatadd': { var cr = E.cheatAdd(S, v); if(!cr.ok) wx.showToast({ title: cr.reason, icon: 'none' }); else wx.showToast({ title: '已加', icon: 'none' }); this.refresh(); break; }
       case 'save': saveGame(); wx.showToast({ title: '已存档', icon: 'none' }); break;
       case 'load': { var s = loadSave(); if(s){ S = s; E.tick(S, now); this.refresh(); wx.showToast({ title: '已读档', icon: 'none' }); } else wx.showToast({ title: '没有存档', icon: 'none' }); break; }
       case 'reset':
