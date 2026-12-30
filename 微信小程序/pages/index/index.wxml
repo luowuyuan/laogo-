@@ -5,7 +5,6 @@
   <block wx:if="{{!started}}">
     <view class="panel start">
       <view class="brand">帝王三国 · 起兵</view>
-      <view class="hint">汉室倾颓，群雄并起。定名号，择一国，逐鹿天下。</view>
       <view class="strow">
         <text class="lb">君主名号</text>
         <input class="ipt" maxlength="8" placeholder="无名（最多 8 字）" value="{{start.name}}" bindinput="onNameInput" />
@@ -40,6 +39,7 @@
       <text class="fd">粮 {{res.food}}<text class="inc"> {{res.foodInc}}/秒</text></text>
       <text class="cu">铜 {{res.copper}}<text class="inc"> {{res.copperInc}}/秒</text></text>
       <text class="au">金 {{res.gold}}<text wx:if="{{res.goldInc}}" class="inc"> {{res.goldInc}}</text></text>
+      <text class="btn xs" data-act="help" bindtap="onTap">帮助</text>
       <text class="btn xs" data-act="save" bindtap="onTap">存档</text>
       <text class="btn xs" data-act="load" bindtap="onTap">读档</text>
       <text class="btn xs red" data-act="reset" bindtap="onTap">重开</text>
@@ -57,12 +57,18 @@
       <view class="tab {{tab === 'exp' ? 'on' : ''}}" data-act="tab" data-v="exp" bindtap="onTap">出征</view>
     </view>
 
+    <view wx:if="{{helpOpen}}" class="panel">
+      <view class="h2">帮助 · 玩法速查</view>
+      <view wx:for="{{help.list}}" wx:key="t" class="rowline"><view class="grow"><view><text class="nm">{{item.t}}</text></view><view class="small">{{item.d}}</view></view></view>
+      <view class="ops"><view class="btn sm" data-act="help" bindtap="onTap">关闭</view></view>
+    </view>
+
     <scroll-view class="main" scroll-y enable-flex>
 
       <!-- ============ 封地 ============ -->
       <block wx:if="{{tab === 'fief' && fief}}">
         <view class="panel">
-          <view class="h2">主城封地 · 书院与四大兵营</view>
+          <view class="h2">主城封地</view>
           <view class="chips">
             <view wx:for="{{fief.tabs}}" wx:key="i" class="chip {{item.on ? 'on' : ''}}" data-act="fiefbtn" data-v="{{item.i}}" bindtap="onTap">{{item.label}}</view>
           </view>
@@ -135,7 +141,6 @@
       <block wx:if="{{tab === 'barrack' && barrack}}">
         <view class="panel">
           <view class="h2">兵营 · 黄金强化</view>
-          <view class="small">四大兵营可用黄金强化本系兵种基础属性：每阶 攻/防/血 各 +10%，上限 20 阶；黄金逐阶 ×1.3。</view>
           <view wx:for="{{barrack.barracks}}" wx:key="arm" class="rowline">
             <view class="grow">
               <view><text class="nm">{{item.name}}</text> <text>Lv{{item.lv}}</text> <text class="small"> 可招 {{item.tierText}}</text></view>
@@ -146,8 +151,7 @@
           </view>
         </view>
         <view class="panel">
-          <view class="h2">兵种阵法（铜钱 + 强化石）</view>
-          <view class="small">v5.12：四大兵营各有一套阵法，每级让本系兵种 攻 / 防 / 血 各 +2%（10 级满，最高 +20%）；与黄金强化叠加。</view>
+          <view class="h2">兵种阵法</view>
           <view wx:for="{{barrack.tactics}}" wx:key="arm" class="rowline">
             <view class="grow">
               <view><text class="nm">{{item.name}}阵法</text> <text class="tag">Lv{{item.lv}}/{{item.max}}</text></view>
@@ -166,8 +170,7 @@
           <view wx:if="{{!barrack.siege.can}}" class="small">{{barrack.siege.reason}}</view>
         </view>
         <view class="panel">
-          <view class="h3">募兵（铜/粮排队招募：每 10 兵 1 秒、至少 10 秒，到时入伍；队列最多 8 批，可取消全额返还）</view>
-          <view class="small">v5.18 兵种属性（基础值）：攻 / 防 / 血 / 蓄力（越高出手越快）/ 移速（入场推进速度）；克制：骑兵克步兵、步兵克弓兵、弓兵克骑兵（车兵无克制）。实战胜负还要看武将三维与科技加成。</view>
+          <view class="h3">募兵</view>
           <view wx:for="{{barrack.units}}" wx:key="u" class="rowline {{item.locked ? 'done' : ''}}">
             <view class="grow">
               <view><text class="nm">{{item.u}}</text> <text class="tag">{{item.type}}{{item.tier}}阶</text> <text class="small">{{item.unlock}}</text></view>
@@ -304,7 +307,6 @@
           </view>
           <view class="ops"><view class="btn sm" data-act="bagsel" data-v="{{bag.pick.eid}}" bindtap="onTap">取消选择</view></view>
           <view class="h3">镶嵌宝石（孔 {{bag.pick.gemUsed}}/{{bag.pick.gemSlots}}）</view>
-          <view class="small">v5.12 宝石：每级让全军 攻 / 防 / 血 各 +1%（Lv5 封顶 +5%），穿戴后生效；镶嵌免费、可随时卸下放回背包。</view>
           <view wx:if="{{!bag.pick.onGems.length}}" class="hint">（该装备未镶宝石）</view>
           <view wx:for="{{bag.pick.onGems}}" wx:key="i" class="rowline">
             <view class="grow"><view><text class="nm">{{item.name}}</text></view></view>
@@ -317,17 +319,12 @@
         <view class="panel">
           <view class="h2">个人背包 · 装备 {{bag.eqCount}} 件（已穿戴 {{bag.equippedCount}}）</view>
           <view class="small">强化石 ×{{bag.stoneEnh}} ｜ 增幅石 ×{{bag.stoneAmp}} ｜ 铜 {{bag.copper}}</view>
-          <view class="small">装备：武器→武 / 铠甲→智 / 马→统；白绿蓝紫橙红 6 色，每升一色属性翻倍（白1→红32）；属性 = 基础（武6 铠4 马9）×（1+0.15×(等级−1)）× 品质（白1/绿1.5/蓝2/紫2.5/橙3/红4）×（1+0.08×强化次数）×（1+0.08×增幅重数）。</view>
           <view class="small">强化：+1/次、上限 +15（耗强化石×1+铜）；增幅：上限 {{bag.ampMax}} 重，需强化到 +3/+6/+9/+12/+15（耗增幅石×重数+铜）。装备等级 = 掉落它的黄巾等级（最高 30）。</view>
-          <view class="small">v5.9：未穿戴装备可【分解】→ 强化石（品质 + 强化/3）与铜，紫/橙/红另返 1 增幅石；3 件同部位同品质可【合成】1 件高一品质（取最高等级，强化/增幅归零，红色封顶）。</view>
-          <view class="small">v5.10 装备词条：紫装起附 1 条（红装 2 条）——锋锐（全军士兵攻击 +2%）/ 坚守（防御 +2%）/ 铁骨（生命 +2%），穿戴后全军生效。</view>
-          <view class="small">v5.12 宝石：宝石孔随品质（白0 / 绿1 / 蓝1 / 紫2 / 橙2 / 红3）；点【装备给…】选中一件装备即可在弹出面板里镶嵌 / 卸下宝石；3 颗同种同级可合成高一级（Lv5 封顶）。</view>
           <view class="small">v5.12 套装：同一武将三部位都穿同品质（绿以上）装备 → 全军 攻/防/血 各 +1%×品质（红装套 +6%），当前生效 {{bag.setN}} 套。</view>
           <view class="ops">
             <view class="btn sm" data-act="deconall" bindtap="onTap">一键分解（未穿戴 ≤蓝）</view>
             <view class="btn sm acc" data-act="combineall" bindtap="onTap">一键合成（3 件→1 件）</view>
           </view>
-          <view class="small">v5.24 一键分解：把所有未穿戴的 白/绿/蓝 装备一次拆成 强化石 / 增幅石 / 铜；一键合成：把 3 件同部位同品质的未穿戴装备反复合成到更高品质，直到合不动为止。</view>
           <view wx:if="{{!bag.equips.length}}" class="hint">（还没有装备：去商城买宝箱开，或打黄巾、攻破城池缴获）</view>
           <view wx:for="{{bag.equips}}" wx:key="id" class="gcard {{item.picking ? 'sel' : ''}}">
             <view>
@@ -510,7 +507,6 @@
             <view wx:else class="tag">未达成</view>
           </view>
           <view class="h3">称号 {{map.titles.done}} / {{map.titles.total}}（当前加成：{{map.titles.bonus}}）</view>
-          <view class="small">v5.14：达成条件即永久生效，并奖 100 黄金。</view>
           <view wx:for="{{map.titles.list}}" wx:key="id" class="rowline {{item.done ? 'done' : ''}}">
             <view class="grow">
               <view><text class="nm">{{item.name}}</text> <text wx:if="{{item.done}}" class="tag ok">已获得</text></view>
@@ -569,7 +565,7 @@
             <view wx:if="{{exp.form.intel}}" class="small">战前情报 · {{exp.form.intel}}</view>
 
             <block wx:if="{{exp.form.mode === 'pick'}}">
-              <view class="h3">选择队伍（一队最多 5 将；兵种与目标兵力配一次即存，之后每次出征按队伍走、按兵池自动补兵）</view>
+              <view class="h3">选择队伍</view>
               <view wx:if="{{!exp.form.armies.length}}" class="hint">（还没有队伍，点下面【＋ 新建队伍】编一支）</view>
               <view wx:for="{{exp.form.armies}}" wx:key="id" class="squad">
                 <view><text class="nm">{{item.name}}</text> <text class="tag">{{item.n}}/5 将</text> <text class="small {{item.can ? 'ok-t' : 'warn'}}">{{item.stateTxt}}</text></view>
@@ -607,7 +603,7 @@
                 </view>
               </view>
               <view class="ops" style="margin-top:8rpx">
-                <view class="btn acc" data-act="armyrefill" bindtap="onTap">♻ 目标一键设满（全队按统兵上限）</view>
+                <view class="btn acc" data-act="armyrefill" bindtap="onTap">♻ 目标一键设满</view>
                 <view class="btn" data-act="armyback" bindtap="onTap">◀ 返回队伍列表</view>
                 <view wx:if="{{exp.form.squads.length}}" class="btn red" data-act="formclear" bindtap="onTap">清空队伍</view>
               </view>
@@ -646,7 +642,7 @@
                 <view class="small">战前情报 · {{exp.bandit.sel.intel}}</view>
                 <view class="ops"><view class="btn acc" data-act="expbandit" data-v="{{exp.bandit.sel.idx}}" bindtap="onTap">征讨（即刻开战）</view></view>
               </view>
-              <view wx:else class="hint">（点选营地；等级 1–30 级，上=倒退 1 级，下=加 1 级）</view>
+              <view wx:else class="hint">（点选营地）</view>
               <view class="opbox">
                 <view class="b">黄巾天公营（Boss）</view>
                 <view class="small">{{exp.bandit.boss.text}}</view>
@@ -689,7 +685,6 @@
             <!-- v5.17 七国之乱：无限本 -->
             <view class="panel">
               <view class="h3">七国之乱（无限本 · 最佳 {{exp.endless.best}} 波 · 已出征 {{exp.endless.runs}} 次）</view>
-              <view class="small">v5.17：一支队伍连打无限波，每 3 波升一档兵种、兵力 ×1.25^波，直到兵力打光为止；每 5 波 +1 国运点、每 10 波 名将令 ×1、每 20 波 红装一件，另有铜粮金与武将经验。打输就死兵——招兵 → 打无限本 → 招兵的无限循环，也是后期终极目标。</view>
               <view wx:if="{{!exp.endless.armies.length}}" class="hint">（先去【出征】新建一支队伍）</view>
               <view wx:for="{{exp.endless.armies}}" wx:key="id" class="rowline">
                 <view class="grow"><view><text class="nm">{{item.name}}</text> <text class="small">{{item.n}} 格</text></view><view wx:if="{{!item.can}}" class="small">{{item.reason}}</view></view>
@@ -735,7 +730,6 @@
       <view wx:if="{{battle.resultLines[2]}}" class="small">{{battle.resultLines[2]}}</view>
     </view>
     <scroll-view wx:if="{{battle.reinfOpen}}" class="b-reinf" scroll-y>
-      <view class="small">选一支未出征的队伍，立刻杀入此战（同一目标直接并入；攻方满员则场外待命）：</view>
       <view wx:if="{{!battle.armies.length}}" class="small">（还没有编好的队伍，回【出征】新建）</view>
       <view wx:for="{{battle.armies}}" wx:key="id" class="rowline">
         <view class="grow"><view><text class="nm">{{item.name}}</text> <text class="small {{item.can ? 'ok-t' : 'warn'}}">{{item.stateTxt}}</text></view><view class="small">{{item.summary}}</view></view>

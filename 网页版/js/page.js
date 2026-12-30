@@ -81,6 +81,66 @@ function pager(page, total){
   return { pg: pg, pages: pages, label: (pg + 1) + ' / ' + pages, prevOff: pg <= 0, nextOff: pg >= pages - 1 };
 }
 
+var HELP_LIST = [
+ {
+  "t": "目标",
+  "d": "攻下 7 国 + 黄巾共 8 座都城即称帝，可在【地图】开新朝进入下一周目：城池重归各国，武将 / 装备 / 资源 / 城建保留。每多一周目全军 攻/防/血 +5%，无上限。"
+ },
+ {
+  "t": "兵种",
+  "d": "步兵 / 弓兵 / 骑兵 / 战车 四系 16 兵种，兵营等级决定可招阶数。克制：骑→步、步→弓、弓→骑，战车无克制。属性看 攻 / 防 / 血 / 蓄力（越高出手越快）/ 移速（入场推进速度）。"
+ },
+ {
+  "t": "征兵",
+  "d": "兵营【招100】排队招募：每 10 兵 1 秒、至少 10 秒，队列最多 8 批，可取消全额返还。"
+ },
+ {
+  "t": "装备",
+  "d": "武器→武、铠甲→智、马→统。强化只吃强化石（无上限）；增幅只吃增幅石（每重全属性 +8%，无上限）；紫装起带词条；宝石孔随品质 白0/绿1/蓝1/紫2/橙2/红3；同武将同品质三件套 → 全军 攻/防/血 +1%×品质。背包【一键分解】拆未穿戴 ≤蓝装，【一键合成】把 3 件同部位同品质合成高一色。"
+ },
+ {
+  "t": "宝石",
+  "d": "破军石（攻）/ 玄甲石（防）/ 长生石（血）各 5 级，每级全军 +1%；3 颗同种同级合成高一级。"
+ },
+ {
+  "t": "武将",
+  "d": "无数量上限。突破只吃突破丹（无上限）；转生花黄金（无上限）；兵书无上限。等级上限 Lv60。"
+ },
+ {
+  "t": "城池",
+  "d": "地图页点己方城池：可【委任城主】（城主不上阵，也不出现在武将 / 编队 / 装备候选里）、【征收】（30 分钟一次，倍率 = 1 + 城主成长/100，无城主 ×0.5）、【城建升级】（铜+粮，每级基础税率 +10%，无上限）。城建与城主在城破易主时清空。"
+ },
+ {
+  "t": "资源点",
+  "d": "占领 1 小时，总储量制（采完即枯竭，重归黄巾换新矿）：铜 12,000 / 粮 24,000 / 强化石 24 / 增幅石 8 / 黄金 6，均 ×等级。"
+ },
+ {
+  "t": "七国之乱",
+  "d": "出征页底部，一支队伍连打无限波（每 3 波升一档兵种、兵力 ×1.25^波），兵死光为止：每 3 波 +1 国运点、每 5 波 强化石×2+增幅石×1、每 8 波 名将令、每 15 波红装。"
+ },
+ {
+  "t": "国策",
+  "d": "破城 +1 国运点（七国之乱也给）。六项各无上限：军功/坚城/休养每级 攻/防/血 +2%，轻徭/贡金 铜粮·黄金战利品 +5%/级，屯田兵役 征兵耗时 −3%/级。"
+ },
+ {
+  "t": "称号",
+  "d": "五虎上将、卧龙凤雏、无双猛将、天工、兵圣、商贾巨富、富甲一方、一统天下共 8 个，达成立即永久加属性。"
+ },
+ {
+  "t": "每日",
+  "d": "每天 3 条委托，全领完可领【每日大赏】：名将令 ×1 + 黄金 200，连续 7 天送红装 + 黄金 500。名将令在背包使用，随机招揽一名未归降名将。"
+ },
+ {
+  "t": "离线",
+  "d": "离线每满 1 分钟 铜粮各 +(10 + 占领城池数 ×2)，5 分钟起算、最多累计 8 小时。"
+ },
+ {
+  "t": "商城",
+  "d": "只用黄金买消耗品（宝箱 / 求贤令 / 宝石袋 / 国运令 / 突破丹 / 兵书 / 洗髓丹 / 强化石 / 增幅石）；属性不卖，全靠肝和爆。"
+ }
+];
+var helpOpen = false;
+
 /* ================= 存档 ================= */
 function loadSave(){
   try{ var raw = wx.getStorageSync(E.SAVE_KEY); if(raw){ var s = E.deserialize(typeof raw === 'string' ? raw : JSON.stringify(raw)); if(s) return s; } }catch(e){}
@@ -513,7 +573,7 @@ window.Page({
 
   refresh: function(){
     if(!S){ this.setData({ started: false, start: vmStart() }); return; }
-    var patch = { started: true, res: vmRes(S), tab: S.tab };
+    var patch = { started: true, res: vmRes(S), tab: S.tab, helpOpen: helpOpen, help: { list: HELP_LIST } };
     patch[S.tab] = VM[S.tab]();
     this.setData(patch);
     lastKey = structKey(S);
@@ -546,6 +606,7 @@ window.Page({
     var now = Date.now(), r, self = this;
     switch(act){
       case 'tab': S.tab = v; S.exp = null; this.refresh(); break;
+      case 'help': helpOpen = !helpOpen; this.refresh(); break;
       case 'save': saveGame(); wx.showToast({ title: '已存档', icon: 'none' }); break;
       case 'load': { var s = loadSave(); if(s){ S = s; E.tick(S, now); this.refresh(); wx.showToast({ title: '已读档', icon: 'none' }); } else wx.showToast({ title: '没有存档', icon: 'none' }); break; }
       case 'reset':

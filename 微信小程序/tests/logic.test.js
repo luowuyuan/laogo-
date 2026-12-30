@@ -182,7 +182,7 @@ tap('research', 'iron');
 expect('可连续研究：再点另一项立即 Lv1', page.data.tech.rows.filter(function(r){ return r.k === 'iron'; })[0].cur === 1);
 tap('tab', 'barrack');
 expect('兵营 16 兵种 + 四大兵营黄金强化栏', page.data.barrack.units.length === 16 && page.data.barrack.barracks.length === 4 && page.data.barrack.barracks.every(function(b){ return b.enh === 0 && b.enhCost === '40' && b.canEnh === true; }));
- expect('v5.12 兵营页：四大兵营阵法（各 10 级）+ 攻城器械（投石车 10 级）', page.data.barrack.tactics.length === 4 && page.data.barrack.tactics.every(function(x){ return x.lv === 0 && x.max === 10; }) && page.data.barrack.siege.lv === 0 && page.data.barrack.siege.max === 10);
+ expect('v5.12/5.25 兵营页：四大兵营阵法（无上限）+ 攻城器械（投石车 10 级）', page.data.barrack.tactics.length === 4 && page.data.barrack.tactics.every(function(x){ return x.lv === 0 && x.max >= 99; }) && page.data.barrack.siege.lv === 0 && page.data.barrack.siege.max === 10);
 const m0 = page.data.barrack.army.filter(function(a){ return a.unit === '民兵'; })[0];
 // v5.11：征兵恢复排队（每 10 兵 1 秒、至少 10 秒，队列最多 8 批，可取消全额返还）
 tap('recruit', '民兵');

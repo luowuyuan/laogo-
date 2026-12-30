@@ -24,13 +24,13 @@
   /* ================= v5.8 数值上限（所有成长轴的硬顶；旧档读档时 clamp 到这里） ================= */
   var GEN_LV_MAX = 60;        // 武将等级上限
   var GEN_LV_MAX_LIVES = 4;   // 最多 4 世（1 + 3 次转生）→ lvN 上限 59×4 = 236
-  var BT_MAX = 10;            // 突破上限（每阶 成长 +2、武+2 智+1 统+1）
-  var BINGSHU_MAX = 30;       // 兵书：武 / 智 / 统 各自累计上限
-  var REBIRTH_MAX = 3;        // 转生次数上限（倍率 ×1.5^re，最高 ×3.375）
+  var BT_MAX = 999;           // v5.25：突破无上限（有突破丹就能一直突）
+  var BINGSHU_MAX = 999;      // v5.25：兵书无上限
+  var REBIRTH_MAX = 999;      // v5.25：转生无上限
   var BUFF_MAX = 20;          // 演武令 / 强兵令 / 将印 叠加上限
   var TECH_MAX = 10;          // 科技等级上限（书院上限同）
-  var BARRACK_ENH_MAX = 20;   // 兵营强化阶数上限
-  var EQUIP_ENH_MAX = 15;     // 装备强化上限（+15）
+  var BARRACK_ENH_MAX = 999;  // v5.25：兵营强化无上限
+  var EQUIP_ENH_MAX = 999;    // v5.25：装备强化无上限
   var EQUIP_LV_MAX = 30;      // 装备等级上限
   var BANDIT_LV_MAX = 30;     // 黄巾等级上限
 
@@ -103,11 +103,11 @@
     '黄巾':{name:'黄巾',  color:'#9a7b2a', full:'黄巾贼',   capitalName:'广宗'}
   };
   var CITY_KINDS = {
-    '小城': {wall:30000,  garrison:[['轻步兵',400],['弩兵',400]],                              rep:200,  fiefCost:3000,  gold:80,  gw:60,  gz:55,  glv:10},
-    '县城': {wall:50000,  garrison:[['轻步兵',600],['弩兵',500],['重骑兵',300]],                rep:400,  fiefCost:5000,  gold:120, gw:75,  gz:65,  glv:15},
-    '郡城': {wall:80000,  garrison:[['重步兵',700],['强弩兵',600],['重骑兵',500],['弩车',200]],  rep:600,  fiefCost:8000,  gold:180, gw:90,  gz:80,  glv:20},
-    '州城': {wall:110000, garrison:[['近卫兵',1200],['强弩兵',1000],['铁骑兵',800],['重弩车',300]], rep:900, fiefCost:12000, gold:260, gw:105, gz:95,  glv:25},
-    '都城': {wall:150000, garrison:[['近卫兵',2000],['强弩兵',1500],['铁骑兵',1500],['重弩车',500],['投石车',500]], rep:1200, fiefCost:20000, gold:400, gw:120, gz:105, glv:30}
+    '小城': {wall:45000,  garrison:[['轻步兵',600],['弩兵',600]],                              rep:200,  fiefCost:3000,  gold:80,  gw:60,  gz:55,  glv:10},
+    '县城': {wall:75000,  garrison:[['轻步兵',900],['弩兵',750],['重骑兵',450]],                rep:400,  fiefCost:5000,  gold:120, gw:75,  gz:65,  glv:15},
+    '郡城': {wall:120000, garrison:[['重步兵',1050],['强弩兵',900],['重骑兵',750],['弩车',300]],  rep:600,  fiefCost:8000,  gold:180, gw:90,  gz:80,  glv:20},
+    '州城': {wall:165000, garrison:[['近卫兵',1800],['强弩兵',1500],['铁骑兵',1200],['重弩车',450]], rep:900, fiefCost:12000, gold:260, gw:105, gz:95,  glv:25},
+    '都城': {wall:225000, garrison:[['近卫兵',3000],['强弩兵',2250],['铁骑兵',2250],['重弩车',750],['投石车',750]], rep:1200, fiefCost:20000, gold:400, gw:120, gz:105, glv:30}
   };
   // 每国 45 城（下标 0 都城；1–4 州城；5–14 郡城；15–34 县城；35–44 小城）
   var CITY_NAMES = {
@@ -185,11 +185,11 @@
   // v5.8 资源点：5 类 × 40 坑；每秒产出 = 等级 × per（下调到合理量级）
   // v5.18：资源点改为「占领 1 小时内的总储量」制（挖完即枯竭，重归黄巾换新矿）
   var RES_TYPES = {
-    food:      {name:'粮田',     ch:'粮',     total:12000},
-    copper:    {name:'铜矿',     ch:'铜',     total:6000},
-    stone_enh: {name:'强化石矿', ch:'强化石', total:12},
-    stone_amp: {name:'增幅石矿', ch:'增幅石', total:4},
-    gold:      {name:'金矿',     ch:'黄金',   total:3}
+    food:      {name:'粮田',     ch:'粮',     total:24000},
+    copper:    {name:'铜矿',     ch:'铜',     total:12000},
+    stone_enh: {name:'强化石矿', ch:'强化石', total:24},
+    stone_amp: {name:'增幅石矿', ch:'增幅石', total:8},
+    gold:      {name:'金矿',     ch:'黄金',   total:6}
   };
   var RES_ORDER = ['food','copper','stone_enh','stone_amp','gold'];
   var RES_N = 40;                    // 资源点坑位 40 个
@@ -426,7 +426,7 @@
     armor: ['布甲','皮甲','铁叶甲','明光铠','兽面吞头铠','天蚕宝甲'],
     mount: ['黄骠马','西凉马','大宛良驹','照夜玉狮子','赤兔','的卢']
   };
-  var AMP_MAX = 5, AMP_STEP = EQUIP_AMP_STEP;     // 强化上限 +15；增幅最高 5 重（每重 +8%）
+  var AMP_MAX = 999, AMP_STEP = EQUIP_AMP_STEP;     // v5.25：增幅无上限（每重 +8%）
   function equipById(S, eid){ var a = S.equips || []; for(var i = 0; i < a.length; i++) if(a[i].id === eid) return a[i]; return null; }
   function equipAttrName(e){ return EQUIP_SLOT_NAME[e.slot] ? (EQUIP_ATTR[e.slot] === 'wu' ? '武' : (EQUIP_ATTR[e.slot] === 'zhi' ? '智' : '统')) : ''; }
   function equipStats(e){
@@ -714,7 +714,7 @@
 
      每级让本系兵种 攻/防/血 各 +2%（最高 +20%）；消耗 铜 + 强化石。 */
 
-  var TACTIC_MAX = 10, TACTIC_STEP = 0.02;
+  var TACTIC_MAX = 999, TACTIC_STEP = 0.02;   // v5.25：阵法无上限
 
   function tacticOf(S, arm){ return Math.max(0, Math.min(TACTIC_MAX, ((S.tactic || {})[arm]) || 0)); }
 
@@ -952,7 +952,7 @@
 
      即 taxYield 的基数 ×(1 + 0.10×城建等级)，再乘城主成长倍率。城破易主会掉回 0 级。 */
 
-  var CITY_DEV_MAX = 30, CITY_DEV_STEP = 0.10, CITY_DEV_GROW = 1.5;
+  var CITY_DEV_MAX = 999, CITY_DEV_STEP = 0.10, CITY_DEV_GROW = 1.5;   // v5.25：城建无上限
 
   var CITY_DEV_COST = {
 
@@ -1315,13 +1315,14 @@
 
       wave = w; killed += defTotal;
 
-      copper += Math.round(defTotal * 1.6); food += Math.round(defTotal * 2.4); gold += Math.max(1, Math.round(defTotal * 0.004));
+      copper += Math.round(defTotal * 3.2); food += Math.round(defTotal * 4.8); gold += Math.max(1, Math.round(defTotal * 0.01));   // v5.25 收益上调
 
-      if(w % 5 === 0) pts += 1;
+      if(w % 3 === 0) pts += 1;
+      if(w % 5 === 0){ S.items.stone_enh = (S.items.stone_enh || 0) + 2; S.items.stone_amp = (S.items.stone_amp || 0) + 1; }
 
-      if(w % 10 === 0) mj += 1;
+      if(w % 8 === 0) mj += 1;
 
-      if(w % 20 === 0) reds.push(equipLabel(rollEquip(S, 6, 6, null, EQUIP_LV_MAX)));
+      if(w % 15 === 0) reds.push(equipLabel(rollEquip(S, 6, 6, null, EQUIP_LV_MAX)));
 
     }
 
@@ -1791,36 +1792,34 @@
   function canEnhance(S, eid){
     var e = equipById(S, eid); if(!e) return {ok:false, reason:'装备不存在'};
     if((e.enh || 0) >= EQUIP_ENH_MAX) return {ok:false, reason:'已强化至顶（+' + EQUIP_ENH_MAX + '）'};
-    var c = enhCost(S, e);   // v5.8：强化上限 +15
-    if((S.items.stone_enh || 0) < c.stone) return {ok:false, reason:'强化石不足（需 ' + c.stone + '，商城买强化石或开宝箱）'};
-    if(S.res.copper < c.copper) return {ok:false, reason:'铜钱不足（需 ' + fmt(c.copper) + '）'};
+    var c = enhCost(S, e);   // v5.25：只吃强化石，不要铜钱
+    if((S.items.stone_enh || 0) < c.stone) return {ok:false, reason:'强化石不足（需 ' + c.stone + '）'};
     return {ok:true, cost:c};
   }
   function enhanceEquip(S, eid){
     var r = canEnhance(S, eid); if(!r.ok) return r;
     var e = equipById(S, eid);
-    S.items.stone_enh -= r.cost.stone; S.res.copper -= r.cost.copper; e.enh = (e.enh || 0) + 1;
+    S.items.stone_enh -= r.cost.stone; e.enh = (e.enh || 0) + 1;
     bumpQuest(S, 'enh', 1);   // v5.15 每日委托
     var st = equipStats(e);
-    pushLog(S, '【强化】' + equipLabel(e) + ' 强化成功（武+' + st.wu + ' 智+' + st.zhi + ' 统+' + st.tong + '，−强化石×1 −铜' + fmt(r.cost.copper) + '）', 'l-ok');
+    pushLog(S, '【强化】' + equipLabel(e) + ' 强化成功（武+' + st.wu + ' 智+' + st.zhi + ' 统+' + st.tong + '，−强化石×' + r.cost.stone + '）', 'l-ok');
     return {ok:true, enh:e.enh, stats:st};
   }
   function ampReqEnh(e){ return ((e.amp || 0) + 1) * 3; }
-  function ampCost(S, e){ return {stone:(e.amp || 0) + 1, copper: 800 * ((e.amp || 0) + 1) * (e.q || 1)}; }
+  function ampCost(S, e){ return {stone:(e.amp || 0) + 1, copper: 0}; }   // v5.25 增幅只吃增幅石
   function canAmplify(S, eid){
     var e = equipById(S, eid); if(!e) return {ok:false, reason:'装备不存在'};
     if((e.amp || 0) >= AMP_MAX) return {ok:false, reason:'已增幅至顶（' + AMP_MAX + ' 重）'};
     var req = ampReqEnh(e);
     if((e.enh || 0) < req) return {ok:false, reason:'需先强化至 +' + req + ' 才能增幅第 ' + ((e.amp || 0) + 1) + ' 重'};
     var c = ampCost(S, e);
-    if((S.items.stone_amp || 0) < c.stone) return {ok:false, reason:'增幅石不足（需 ' + c.stone + '，商城买增幅石或开白银/黄金宝箱）'};
-    if(S.res.copper < c.copper) return {ok:false, reason:'铜钱不足（需 ' + fmt(c.copper) + '）'};
+    if((S.items.stone_amp || 0) < c.stone) return {ok:false, reason:'增幅石不足（需 ' + c.stone + '）'};
     return {ok:true, cost:c, req:req};
   }
   function amplifyEquip(S, eid){
     var r = canAmplify(S, eid); if(!r.ok) return r;
     var e = equipById(S, eid);
-    S.items.stone_amp -= r.cost.stone; S.res.copper -= r.cost.copper; e.amp = (e.amp || 0) + 1;
+    S.items.stone_amp -= r.cost.stone; e.amp = (e.amp || 0) + 1;
     var st = equipStats(e);
     pushLog(S, '【增幅】' + equipLabel(e) + ' 增幅成功 → ' + e.amp + ' 重（全属性 ×' + (1 + e.amp * AMP_STEP).toFixed(2) + '，武+' + st.wu + ' 智+' + st.zhi + ' 统+' + st.tong + '）', 'l-ok');
     return {ok:true, amp:e.amp, stats:st};
@@ -2128,15 +2127,13 @@
   function canBreakthrough(S, gid){
     var g = genById(S, gid); if(!g) return {ok:false, reason:'无此武将'};
     if((g.bt || 0) >= BT_MAX) return {ok:false, reason:genTagText(g) + ' 已满阶（' + BT_MAX + ' 阶）'};
-    if((S.items.pojun || 0) < 1) return {ok:false, reason:'缺少突破丹（商城 88 黄金/颗）'};
-    var cost = 2000 * ((g.bt || 0) + 1);
-    if(S.res.copper < cost) return {ok:false, reason:'铜钱不足（需 ' + fmt(cost) + '）'};
-    return {ok:true, cost:cost, rate: Math.min(1, 0.55 + (g.btLuck || 0) / 100)};
+    if((S.items.pojun || 0) < 1) return {ok:false, reason:'缺少突破丹'};
+    return {ok:true, cost:0, rate: Math.min(1, 0.55 + (g.btLuck || 0) / 100)};
   }
   function breakthrough(S, gid){
     var r = canBreakthrough(S, gid); if(!r.ok) return r;
     var g = genById(S, gid);
-    S.items.pojun--; S.res.copper -= r.cost;
+    S.items.pojun--;
     var ok = rnd(S) < r.rate;
     if(ok){
       g.bt = (g.bt || 0) + 1; g.btLuck = 0;
@@ -3472,7 +3469,7 @@
     tick(S, T0 + 130000);
     var ores = runQueuedBattles(S)[0];
     chk('资源点战斗胜利并占领', ores.win === true && p1.owner === '我');
-    chk('v5.18 资源点改为每小时总储量：铜矿 Lv1 总储量 6,000 → 均摊 1.667/秒', Math.abs((rates(S).copper - copPre) - 6000 / 3600) < 1e-3 && p1.remain > 5900 && p1.remain <= 6000);
+    chk('v5.25 资源点：每小时总储量（铜矿 Lv1 总量 ' + RES_TYPES.copper.total + ' → 均摊 ' + (RES_TYPES.copper.total / 3600).toFixed(2) + '/秒）', Math.abs((rates(S).copper - copPre) - RES_TYPES.copper.total / 3600) < 1e-3 && p1.remain > RES_TYPES.copper.total - 100 && p1.remain <= RES_TYPES.copper.total);
     chk('资源点占领计时 1 小时（expireAt = 占领时刻 + 3600000）', p1.expireAt === (T0 + 130000) + RES_HOLD_MS && p1.takenAt === T0 + 130000);
     chk('资源点战利品按统一标准结算（铜/粮/黄金/声望同套 + 持续 1 小时提示）', ores.settle.some(function(s){ return s.indexOf('战利品（歼敌战力') === 0 && s.indexOf('黄金 +') >= 0; }) && ores.settle.some(function(s){ return s.indexOf('持续 1 小时') >= 0; }));
     chk('已占资源点不能再打', canExpedition(S, 'resource', p1.id, [{gid:g1.id, unit:'民兵', count:1}]).ok === false);
@@ -3480,7 +3477,7 @@
     p1.owner = '我'; p1.expireAt = T0 + 130000 + RES_HOLD_MS;
     var r2b = S.resources[1]; r2b.owner = '我'; r2b.type = 'gold'; r2b.lv = 2; r2b.expireAt = T0 + 130000 + RES_HOLD_MS * 2; r2b.remain = 1e9;   // 储量人为留足，只看到期逻辑
     tick(S, p1.expireAt + 1000);
-    chk('资源点占领满 1 小时到期：重归黄巾、收益停止（另一金矿点仍照常产出 3×2/3600 金/秒）', p1.owner === '黄巾' && Math.abs(rates(S).copper - copPre) < 0.01 && Math.abs(resPointRates(S).gold - 6 / 3600) < 1e-9 && resPointRates(S).copper === 0);
+    chk('资源点占领满 1 小时到期：重归黄巾、收益停止（另一金矿点仍照常产出）', p1.owner === '黄巾' && Math.abs(rates(S).copper - copPre) < 0.01 && Math.abs(resPointRates(S).gold - RES_TYPES.gold.total * 2 / 3600) < 1e-9 && resPointRates(S).copper === 0);
     chk('到期重随心矿：类别在 5 类内、等级 1–5、可再次出征', !!RES_TYPES[p1.type] && p1.lv >= 1 && p1.lv <= RES_LEVEL_MAX && p1.expireAt === 0 && canExpedition(S, 'resource', p1.id, [{gid:g1.id, unit:'民兵', count:1}]).ok === true);
     r2b.owner = '黄巾'; r2b.expireAt = 0;   // 还原，不影响后续
     // —— 商城 / 道具 / 突破 ——
@@ -3497,7 +3494,7 @@
     S.gold = 20000; S.items.pojun = 30; S.res.copper = 5000000;
     var btTop0 = g1.bt, btCount = 0;
     for(var bti = 0; bti < 30; bti++){ g1.btLuck = 80; var btr = breakthrough(S, g1.id); if(btr.ok && btr.success) btCount++; }
-    chk('v5.8 突破上限 10 阶：再连点 30 次只成功到满阶（成长 ' + gr0 + ' → ' + g1.growth + '，满阶后再点被拒）', btCount === BT_MAX - btTop0 && g1.bt === BT_MAX && g1.growth === gr0 + 2 * BT_MAX && g1.btB.wu === g1.bt * 2 && canBreakthrough(S, g1.id).ok === false);
+    chk('v5.25 突破无上限：连点 30 次都成功（成长 ' + gr0 + ' → ' + g1.growth + '）', btCount === 30 && g1.bt === btTop0 + 30 && g1.growth === gr0 + 2 * (btTop0 + 30));
     buyItem(S, 'bingshu');
     var sum0 = g1.wu + g1.zhi + g1.tong;
     chk('用兵书：三维之和 +3 且单独记入兵书累计', useItem(S, 'bingshu', g1.id).ok && g1.wu + g1.zhi + g1.tong === sum0 + 3 && (g1.bkB.wu + g1.bkB.zhi + g1.bkB.tong) === 3);
@@ -3525,14 +3522,16 @@
     chk('黄巾小城曼成营驻客将名将（' + mgName + '）', CITY_MAP[hjCap].n === '曼成营' && !!FAMOUS[mgName] && FAMOUS[mgName].nation === '汉');
     S.troops['近卫兵'] = 800; S.troops['强弩兵'] = 300; S.troops['投石车'] = 300; S.troops['冲城车'] = 300;
     var T1 = T0 + 200000;
-    var r2 = startExpedition(S, 'siege', hjCap, [{gid:gs[0].id, unit:'近卫兵', count:800}, {gid:gs[1].id, unit:'强弩兵', count:300}], T1);
+    S.cityState[hjCap].wall = 20000;   // v5.25：测试用薄墙（真实城墙已加强）
+    S.troops['近卫兵'] = 2000; S.troops['强弩兵'] = 900; S.troops['投石车'] = 900; S.troops['冲城车'] = 900;
+    var r2 = startExpedition(S, 'siege', hjCap, [{gid:gs[0].id, unit:'近卫兵', count:2000}, {gid:gs[1].id, unit:'强弩兵', count:300}], T1);
     chk('可对黄巾城池攻城', r2.ok === true);
     tick(S, T1 + 10000);
     var o2 = runQueuedBattles(S)[0];
     chk('无器械：守军溃但城门未破', o2.win === true && o2.captured === false && S.cityState[hjCap].owner === '黄巾');
     var gold1 = S.gold;
-    S.troops['近卫兵'] = 800; S.troops['强弩兵'] = 300; S.troops['投石车'] = 300; S.troops['冲城车'] = 300;
-    var r3 = startExpedition(S, 'siege', hjCap, [{gid:gs[0].id, unit:'近卫兵', count:800}, {gid:gs[1].id, unit:'强弩兵', count:300}, {gid:gs[2].id, unit:'投石车', count:300}, {gid:gs[3].id, unit:'冲城车', count:300}], T1 + 30000);
+    S.troops['近卫兵'] = 2000; S.troops['强弩兵'] = 900; S.troops['投石车'] = 900; S.troops['冲城车'] = 900;
+    var r3 = startExpedition(S, 'siege', hjCap, [{gid:gs[0].id, unit:'近卫兵', count:2000}, {gid:gs[1].id, unit:'强弩兵', count:300}, {gid:gs[2].id, unit:'投石车', count:300}, {gid:gs[3].id, unit:'冲城车', count:300}], T1 + 30000);
     chk('带器械可攻城', r3.ok === true);
     tick(S, T1 + 40000);
     var o3 = runQueuedBattles(S)[0];
@@ -3688,8 +3687,8 @@
     chk('存读档保留部队、装备与上限加成（v5.8：将印 50 读档裁到 20）', !!S3 && S3.armies.length === S.armies.length && S3.armies[0].squads.length === 2 && S3.buffs.jiangyin === 20 && S3.equips.length === S.equips.length && !!S3.generals[0].equip);
     // ================= v5.3 资源点 / 黄巾指数 / 统一战利品 自检 =================
     // 资源点：5 类倍率（每秒 = 等级 × 倍率）
-    chk('v5.18 资源点单级总储量：铜 6000 / 粮 12000 / 强化石 12 / 增幅石 4 / 黄金 3（×等级，1 小时挖完）', RES_TYPES.copper.total === 6000 && RES_TYPES.food.total === 12000 && RES_TYPES.stone_enh.total === 12 && RES_TYPES.stone_amp.total === 4 && RES_TYPES.gold.total === 3 && RES_ORDER.length === 5 && RES_N === 40 && RES_HOLD_MS === 3600000);
-    chk('resYield = 等级 × 单级总储量（v5.18 Lv3：铜 18000 / 粮 36000 / 强化石 36 / 增幅石 12 / 黄金 9）', Math.abs(resYield('copper', 3) - 18000) < 1e-9 && Math.abs(resYield('food', 3) - 36000) < 1e-9 && Math.abs(resYield('stone_enh', 3) - 36) < 1e-9 && Math.abs(resYield('stone_amp', 3) - 12) < 1e-9 && Math.abs(resYield('gold', 3) - 9) < 1e-9);
+    chk('v5.25 资源点单级总储量（已上调）：铜 12000 / 粮 24000 / 强化石 24 / 增幅石 8 / 黄金 6', RES_TYPES.copper.total === 12000 && RES_TYPES.food.total === 24000 && RES_TYPES.stone_enh.total === 24 && RES_TYPES.stone_amp.total === 8 && RES_TYPES.gold.total === 6 && RES_ORDER.length === 5 && RES_N === 40 && RES_HOLD_MS === 3600000);
+    chk('resYield = 等级 × 单级总储量（v5.25 Lv3：铜 36000 / 粮 72000 / 强化石 72 / 增幅石 24 / 黄金 18）', Math.abs(resYield('copper', 3) - 36000) < 1e-9 && Math.abs(resYield('food', 3) - 72000) < 1e-9 && Math.abs(resYield('stone_enh', 3) - 72) < 1e-9 && Math.abs(resYield('stone_amp', 3) - 24) < 1e-9 && Math.abs(resYield('gold', 3) - 18) < 1e-9);
     // 黄巾：每级指数上升 + 每 3 级跨兵种等级
     chk('黄巾每级兵力指数上升（每队 ×' + BANDIT_GROW + '：Lv1 150 → Lv13 ' + banditSquadCount(13) + '）', banditSquadCount(1) === BANDIT_BASE && banditSquadCount(2) === Math.round(BANDIT_BASE * BANDIT_GROW) && banditSquadCount(13) > 10 * banditSquadCount(1) && banditSquadCount(12) > 5 * banditSquadCount(1));
     (function(){
@@ -3725,12 +3724,12 @@
       rd.type = 'food'; rd.lv = 1; rd.owner = '我'; rd.expireAt = t7 + 3600000;
       tick(S7, t7);                                         // 校准 lastTick（避免 dt 包含前面战斗的 10 秒）
       var pr7 = resPointRates(S7);
-      chk('多个资源点独立每秒收益（v5.18 均摊：铜 Lv2 3.333 + 粮 Lv1 3.333 + 强化石 Lv2 0.0067 + 黄金 Lv3 0.0025 每秒）', Math.abs(pr7.copper - 12000 / 3600) < 1e-9 && Math.abs(pr7.food - 12000 / 3600) < 1e-9 && Math.abs(pr7.stone_enh - 24 / 3600) < 1e-9 && pr7.stone_amp === 0 && Math.abs(pr7.gold - 9 / 3600) < 1e-9);
+      chk('多个资源点独立每秒收益（v5.25 均摊，总量 ×2）', Math.abs(pr7.copper - 24000 / 3600) < 1e-9 && Math.abs(pr7.food - 24000 / 3600) < 1e-9 && Math.abs(pr7.stone_enh - 48 / 3600) < 1e-9 && pr7.stone_amp === 0 && Math.abs(pr7.gold - 18 / 3600) < 1e-9);
       var c7 = S7.res.copper, f7 = S7.res.food, e7 = S7.items.stone_enh || 0, g7b = S7.gold, rr7 = rates(S7), a7b = S7.items.stone_amp || 0;
       tick(S7, t7 + 1000);
       chk('tick 1 秒：铜/粮按 rates 增加（v5.18 储量均摊，石/金不再一秒入账）', Math.abs((S7.res.copper - c7) - rr7.copper) < 0.01 && Math.abs((S7.res.food - f7) - rr7.food) < 0.01 && S7.items.stone_enh === e7 && S7.gold === g7b && (S7.items.stone_amp || 0) === a7b);
       tick(S7, rb.expireAt + 500);
-      chk('各点独立到期：强化石矿到点归黄巾 → 强化石收益归零；铜/粮/金矿仍在产出', rb.owner === '黄巾' && resPointRates(S7).stone_enh === 0 && Math.abs(resPointRates(S7).copper - 12000 / 3600) < 1e-9 && Math.abs(resPointRates(S7).gold - 9 / 3600) < 1e-9 && Math.abs(resPointRates(S7).food - 12000 / 3600) < 1e-9);
+      chk('各点独立到期：强化石矿到点归黄巾 → 强化石收益归零；铜/粮/金矿仍在产出', rb.owner === '黄巾' && resPointRates(S7).stone_enh === 0 && Math.abs(resPointRates(S7).copper - 24000 / 3600) < 1e-9 && Math.abs(resPointRates(S7).gold - 18 / 3600) < 1e-9 && Math.abs(resPointRates(S7).food - 24000 / 3600) < 1e-9);
       var acc7 = S7.acc.enh;
       tick(S7, ra.expireAt + 1000);
       chk('其余点到 1 小时后同样到期：重归黄巾并重随类别等级，资源点收益清零', ra.owner === '黄巾' && rc.owner === '黄巾' && rd.owner === '黄巾' && ra.expireAt === 0 && !!RES_TYPES[rc.type] && rc.lv >= 1 && rc.lv <= 5 && resPointRates(S7).copper + resPointRates(S7).gold + resPointRates(S7).food === 0);
@@ -3751,7 +3750,7 @@
       lv3.amp = 1;
       chk('增幅乘在强化之后（1 重 ×1.08 → 20）', equipStats(lv3).wu === Math.ceil(6 * 1.3 * 2 * 1.16 * 1.08 - 1e-9) && ampReqEnh(lv3) === 6);
       lv3.enh = 30; Se.items.stone_enh = 5; Se.res.copper = 99999999;
-      chk('v5.8 强化上限 +15：已 +30 的旧档再强化被拒（提示已强化至顶），属性按 +15 封顶算', enhanceEquip(Se, lv3.id).ok === false && lv3.enh === 30 && canEnhance(Se, lv3.id).reason.indexOf('已强化至顶') >= 0 && equipStats(lv3).wu === equipStats({slot:'weapon', q:3, lv:3, enh:15, amp:1}).wu);
+      chk('v5.25 强化无上限：+30 的装备还能继续强化到 +31（只吃强化石）', enhanceEquip(Se, lv3.id).ok === true && lv3.enh === 31 && Se.items.stone_enh === 4 && equipStats(lv3).wu > equipStats({slot:'weapon', q:3, lv:3, enh:30, amp:1}).wu);
       lv3.enh = 15; lv3.amp = 0;
       // 黄巾掉装：装备等级 = 黄巾等级，部位/品质随机，1–6 品都有几率
       var drops = [], qs = {}, slotSeen = {};
@@ -3784,13 +3783,13 @@
       Sx.items.pojun = 60; Sx.res.copper = 99999999;
       var btOk = true, btSuccess = 0;
       for(var i = 0; i < 60; i++){ g.btLuck = 80; if(breakthrough(Sx, g.id).success) btSuccess++; }
-      chk('v5.8 突破上限 10 阶：连点 60 次只成功 10 次（成长 ' + g0 + ' → ' + g.growth + '，之后提示已满阶）', btOk && btSuccess === 10 && g.bt === 10 && g.growth === g0 + 20 && g.btB.wu === 20 && g.btB.zhi === 10 && g.btB.tong === 10 && canBreakthrough(Sx, g.id).ok === false && canBreakthrough(Sx, g.id).reason.indexOf('已满阶') >= 0);
+      chk('v5.25 突破无上限：60 颗突破丹连突 60 次全部成功（成长 ' + g0 + ' → ' + g.growth + '）', btOk && btSuccess === 60 && g.bt === 60 && g.growth === g0 + 120 && g.btB.wu === 120 && g.btB.zhi === 60 && g.btB.tong === 60);
       Sx.items.bingshu = 1;
       useItem(Sx, 'bingshu', g.id);
       chk('兵书：三维 +3 并单独记入兵书累计', g.bkB.wu + g.bkB.zhi + g.bkB.tong === 3);
       Sx.items.bingshu = 200;
       for(var bi54 = 0; bi54 < 200; bi54++) useItem(Sx, 'bingshu', g.id);
-      chk('v5.8 兵书上限：每项累计 ≤ 30，之后再用提示已满', g.bkB.wu <= 30 && g.bkB.zhi <= 30 && g.bkB.tong <= 30 && (g.bkB.wu === 30 || g.bkB.zhi === 30 || g.bkB.tong === 30) && useItem(Sx, 'bingshu', g.id).ok === false);
+      Sx.items.bingshu = 1; chk('v5.25 兵书无上限：200 本兵书之后仍可继续研读', (g.bkB.wu + g.bkB.zhi + g.bkB.tong) >= 400 && useItem(Sx, 'bingshu', g.id).ok === true);
       Sx.items.bingshu = 0;
       Sx.items.jingyan = 3; for(var ji = 0; ji < 3; ji++) useItem(Sx, 'jingyan', g.id);
       var preW = g.wu, preZ = g.zhi, preT = g.tong, exPre = genExtras(g);
@@ -3820,7 +3819,7 @@
       S5.gold = 100000;
       var be1 = barrackEnh(S5, 'inf');
       chk('兵营强化 1 阶：扣 40 黄金 → 步兵系 攻/防/血 +10%（其它系不变）', be1.ok && be1.cost === 40 && S5.gold === 100000 - 40 && barrackEnhOf(S5, 'inf') === 1 && Math.abs(barrackEnhBonus(S5, 'inf') - 0.1) < 1e-9 && engineTech(S5).arm['步'] === 0.1 && engineTech(S5).arm['弓'] === 0 && engineTech(S5).arm['骑'] === 0 && engineTech(S5).arm['车'] === 0);
-      chk('黄金指数消耗 v5.8：第 2 阶 52；第 11 阶 = 40×1.3^10；第 21 阶（已封顶 20 阶）按 40×1.3^20', barrackEnhCost(S5, 'inf') === Math.round(40 * 1.3) && barrackEnhCost({barrackEnh:{inf:10}}, 'inf') === Math.round(40 * Math.pow(1.3, 10)) && barrackEnhCost({barrackEnh:{inf:20}}, 'inf') === Math.round(40 * Math.pow(1.3, 20)) && barrackEnhCost({barrackEnh:{inf:30}}, 'inf') === barrackEnhCost({barrackEnh:{inf:20}}, 'inf'));
+      chk('v5.25 兵营强化费用无上限：第 2 阶 52；第 11 阶 40×1.3^10；第 31 阶 40×1.3^30', barrackEnhCost(S5, 'inf') === Math.round(40 * 1.3) && barrackEnhCost({barrackEnh:{inf:10}}, 'inf') === Math.round(40 * Math.pow(1.3, 10)) && barrackEnhCost({barrackEnh:{inf:30}}, 'inf') === Math.round(40 * Math.pow(1.3, 30)));
       var sInf0 = BE.squadStats({unit:'民兵', gen:{wu:50, zhi:50, cls:'步'}, count:100}, {tech:{}});
       var sInf1 = BE.squadStats({unit:'民兵', gen:{wu:50, zhi:50, cls:'步'}, count:100}, {tech: engineTech(S5)});
       var sArc0 = BE.squadStats({unit:'弓兵', gen:{wu:50, zhi:50, cls:'弓'}, count:100}, {tech:{}});
@@ -3834,7 +3833,7 @@
       chk('骑兵营强化只加骑兵系（arm 骑 = 0.1）', engineTech(S5).arm['骑'] === 0.1 && engineTech(S5).arm['步'] === 0.1 && engineTech(S5).arm['弓'] === 0);
       S5.gold = 1e15;
       for(var bi5 = 0; bi5 < 29; bi5++) barrackEnh(S5, 'inf');
-      chk('v5.8 兵营强化上限 20 阶：连点 30 次 → 封顶 20 阶（+200%），再点提示已满', barrackEnhOf(S5, 'inf') === 20 && Math.abs(barrackEnhBonus(S5, 'inf') - 2) < 1e-9 && engineTech(S5).arm['步'] === 2 && canBarrackEnh(S5, 'inf').ok === false && canBarrackEnh(S5, 'inf').reason.indexOf('已满') >= 0);
+      chk('v5.25 兵营强化无上限：连点 30 次到 30 阶（+300%），还能继续点', barrackEnhOf(S5, 'inf') === 30 && Math.abs(barrackEnhBonus(S5, 'inf') - 3) < 1e-9 && engineTech(S5).arm['步'] === 3 && canBarrackEnh(S5, 'inf').ok === true);
 
       // —— 武将三维动态公式 / 转生（v5.6：基底 × 2^re 实时相乘，与先后顺序无关）——
       var S6 = newGame(T0 + 710000, {name:'v55b', nation:'燕'});
@@ -3879,7 +3878,7 @@
       S7.gold = 100000;
       var rbC = rebirth(S7, gC.id);
       chk('转生：等级重置 Lv1、经验清零、三维 = 转生前 ×1.5（等级成长不丢：lvN 保留）', rbC.ok && gC.lv === 1 && gC.exp === 0 && gC.re === 1 && gC.lvN === 3 && S7.gold === 100000 - 500 && genWu(S7, gC) === Math.round(wC * 1.5) && genZhi(S7, gC) === Math.round(zC * 1.5) && genTong(S7, gC) === Math.round(tC * 1.5) && genMult(gC) === 1.5);
-      chk('转生黄金指数消耗 v5.8：第 2 次 1500（500×3^1），最大 3 次（13500 金，封顶）', rebirthCost(S7, gC) === 1500 && (function(){ var save = gC.re; gC.re = 10; var c = rebirthCost(S7, gC); gC.re = save; return c === 500 * Math.pow(3, 3); })());
+      chk('v5.25 转生费用无上限：第 2 次 1500（500×3^1）、第 11 次 500×3^10', rebirthCost(S7, gC) === 1500 && (function(){ var save = gC.re; gC.re = 10; var c = rebirthCost(S7, gC); gC.re = save; return c === 500 * Math.pow(3, 10); })());
       var rbC2 = rebirth(S7, gC.id);
       chk('转生最多 3 次：第 2 次后全部成长 ×2.25（第 2 次 1500 金）', rbC2.ok && gC.re === 2 && genWu(S7, gC) === Math.round(wC * 2.25) && genZhi(S7, gC) === Math.round(zC * 2.25) && genTong(S7, gC) === Math.round(tC * 2.25) && S7.gold === 100000 - 500 - 1500);
       S7.items.xisui = 10;
@@ -3889,7 +3888,7 @@
       var gD = mkGeneral('三转', '步', 50, 50, 50, 60, S7); S7.generals.push(gD); S7.gold = 1e12;
       var okAll = true, cntD = 0;
       for(var i = 0; i < 12; i++){ if(i < REBIRTH_MAX && rebirthCost(S7, gD) !== 500 * Math.pow(3, i)) okAll = false; if(rebirth(S7, gD.id).ok) cntD++; }
-      chk('v5.8 转生次数上限 3：连点 12 次只成功 3 次（三维 ×3.375、第 3 次 4500 金、之后提示上限）', okAll && cntD === 3 && gD.re === 3 && genWu(S7, gD) === Math.round(50 * 3.375) && genZhi(S7, gD) === Math.round(50 * 3.375) && genTong(S7, gD) === Math.round(50 * 3.375) && gD.lv === 1 && genMult(gD) === 3.375 && canRebirth(S7, gD.id).ok === false && canRebirth(S7, gD.id).reason.indexOf('上限') >= 0);
+      chk('v5.25 转生无上限：连点 12 次全部成功（倍率 ×1.5^12）', okAll && cntD === 12 && gD.re === 12 && Math.abs(genMult(gD) - Math.pow(1.5, 12)) < 1e-6 && gD.lv === 1);
 
       // —— 旧档 v5.5 迁移 ——
       var old55 = JSON.parse(serialize(S5));
@@ -3959,7 +3958,7 @@
       chk('黄巾守将三维 v5.8：1 级 ' + banditGenStat(1) + '；13 级 ' + banditGenStat(13) + '；20 级 ' + banditGenStat(20) + '；30 级 ' + banditGenStat(30) + '（55×1.10^(lv−1)，上限 30 级）',
         banditSquads(1)[0].gen.wu === 55 && banditSquads(1)[0].gen.zhi === Math.round(55 * 0.9) && banditGenStat(20) === Math.round(55 * Math.pow(1.10, 19)) &&
         banditSquads(30)[0].gen.wu === banditGenStat(30) && banditSquads(30)[0].gen.zhi === Math.round(banditGenStat(30) * 0.9) && banditGenStat(30) === Math.round(55 * Math.pow(1.10, 29)) && banditGenStat(99999) === banditGenStat(30) && banditGenStat(30) < 10000);
-      chk('v5.8 转生倍率上限 ×3.375（re 2000 也被裁回 3，不会 Infinity）', (function(){ var gg = {talent:{wu:10,zhi:10,tong:10}, lvN:0, bt:0, btB:{wu:0,zhi:0,tong:0}, bkB:{wu:0,zhi:0,tong:0}, growth:70, re:2000, exp:0, lv:1}; recalcGen(gg); return isFinite(genMult(gg)) && genMult(gg) === 3.375 && gg.re === 3 && isFinite(gg.wu) && gg.wu === 10; })());
+      chk('v5.25 转生倍率无上限（re 20 → ×1.5^20，仍为有限数）', (function(){ var gg = {talent:{wu:10,zhi:10,tong:10}, lvN:0, bt:0, btB:{wu:0,zhi:0,tong:0}, bkB:{wu:0,zhi:0,tong:0}, growth:70, re:20, exp:0, lv:1}; recalcGen(gg); return isFinite(genMult(gg)) && Math.abs(genMult(gg) - Math.pow(1.5, 20)) < 1e-3 && gg.re === 20; })());
 
       // 4) 满配武将 vs 30 级黄巾（上限状态）实战回归：结算文本短、不卡
       g57.talent = {wu: 80, zhi: 70, tong: 80}; g57.lvN = 236; g57.bt = 10; g57.btB = {wu:20, zhi:10, tong:10}; g57.bkB = {wu:30, zhi:30, tong:30}; g57.equip = {weapon:null, armor:null, mount:null}; g57.growth = 116;
@@ -4252,7 +4251,7 @@
   }
 
   module.exports = {
-    VERSION: '5.24', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.25', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
