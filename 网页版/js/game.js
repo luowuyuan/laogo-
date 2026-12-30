@@ -1602,15 +1602,15 @@
 
   var CITY_TAX = {
 
-    '小城': {copper:300,  food:150},
+    '小城': {copper:3000, food:1500},
 
-    '县城': {copper:500,  food:250},
+    '县城': {copper:5000, food:2500},
 
-    '郡城': {copper:900,  food:450},
+    '郡城': {copper:9000, food:4500},
 
-    '州城': {copper:1600, food:800},
+    '州城': {copper:16000, food:8000},
 
-    '都城': {copper:3000, food:1500}
+    '都城': {copper:30000, food:15000},
 
   };
 
@@ -4104,9 +4104,9 @@
       var Sn = newGame(T0 + 910000, {name:'v513', nation:'魏'});
       var cidN = cityIdOf('魏', 3), baseTax = CITY_TAX['州城'];
       var tx0 = taxInfo(Sn, cidN, T0 + 910000);
-      chk('v5.13 城主征收：新占城池可立即征收，未设城主 ×0.5（州城 1,600 铜 → 800）', tx0.ready === true && tx0.copper === Math.round(baseTax.copper * 0.5) && tx0.food === Math.round(baseTax.food * 0.5));
+      chk('v5.28 城主征收：新占城池可立即征收，未设城主 ×0.5（州城 ' + baseTax.copper + ' 铜 → 一半）', tx0.ready === true && tx0.copper === Math.round(baseTax.copper * 0.5) && tx0.food === Math.round(baseTax.food * 0.5));
       var rc0 = collectTax(Sn, cidN, T0 + 910001);
-      chk('v5.13 征收后进入 30 分钟冷却', rc0.ok === true && rc0.copper === 800 && collectTax(Sn, cidN, T0 + 910002).ok === false && taxInfo(Sn, cidN, T0 + 910002).ready === false);
+      chk('v5.13 征收后进入 30 分钟冷却', rc0.ok === true && rc0.copper === Math.round(baseTax.copper * 0.5) && collectTax(Sn, cidN, T0 + 910002).ok === false && taxInfo(Sn, cidN, T0 + 910002).ready === false);
       var gn = Sn.generals[0];
       var ap = appointGov(Sn, cidN, gn.id);
       var tx1 = taxInfo(Sn, cidN, T0 + 910000 + TAX_CD + 1);
@@ -4271,7 +4271,7 @@
   }
 
   window.GameEngine = {
-    VERSION: '5.27', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.28', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
