@@ -359,6 +359,10 @@ function vm_map(){
       hasGov: !!govG,
       taxText: mineS && txI ? ('本次可征：铜 +' + fmt(txI.copper) + ' 粮 +' + fmt(txI.food) + ' ｜ ' + (txI.ready ? '可征收' : ('冷却 ' + Math.ceil(txI.left / 60000) + ' 分'))) : '',
       taxReady: !!(txI && txI.ready),
+      dev: E.cityDevOf(S, sc.c), devMax: E.CITY_DEV_MAX,
+      devText: mineS ? ('城建 Lv' + E.cityDevOf(S, sc.c) + '/' + E.CITY_DEV_MAX + '（基础税率 +' + Math.round(E.cityDevOf(S, sc.c) * E.CITY_DEV_STEP * 100) + '%）') : '',
+      devCan: mineS && E.canDevCity(S, sc.c).ok, devReason: mineS ? (E.canDevCity(S, sc.c).reason || '') : '',
+      devCostText: mineS ? ('铜 ' + fmt(E.cityDevCost(S, sc.c).copper) + ' · 粮 ' + fmt(E.cityDevCost(S, sc.c).food)) : '',
       govOpts: mineS ? S.generals.filter(function(g){ return g.state !== 'march' && E.govCityOf(S, g.id) !== sc.c; }).slice(0, 10).map(function(g){ return { id: g.id, name: clsName(g) + '·' + g.name + ' Lv' + g.lv }; }) : [] };
   }
   var nowTax = Date.now(), taxReadyN = 0, taxCopper = 0, taxFood = 0;
@@ -623,6 +627,7 @@ window.Page({
       case 'bigq': r = E.claimBigQuest(S); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showModal({ title: '每日大赏（连续 ' + r.streak + ' 天）', content: r.lines.join('、'), showCancel: false }); this.refresh(); break;
       case 'claimq': r = E.claimQuest(S, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: '委托奖励：金+' + r.gold + ' 铜+' + fmt(r.copper) + ' 粮+' + fmt(r.food), icon: 'none' }); this.refresh(); break;
       case 'nat': r = E.upNat(S, v); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); else wx.showToast({ title: E.natPolicy(v).name + ' → ' + r.lv + ' 级', icon: 'none' }); this.refresh(); break;
+      case 'devcity': { var dv = E.devCity(S, v); if(!dv.ok) wx.showToast({ title: dv.reason, icon: 'none' }); else wx.showToast({ title: '城建 → Lv' + dv.lv, icon: 'none' }); this.refresh(); break; }
       case 'taxall': { var tar = E.collectTaxAll(S, now); if(!tar.ok) wx.showToast({ title: tar.reason, icon: 'none' }); else wx.showModal({ title: '一键征收 ' + tar.n + ' 城', content: '铜 +' + fmt(tar.copper) + '、粮 +' + fmt(tar.food), showCancel: false }); this.refresh(); break; }
       case 'tax': { var tr = E.collectTax(S, v); if(!tr.ok) wx.showToast({ title: tr.reason, icon: 'none' }); else wx.showToast({ title: '征收：铜+' + fmt(tr.copper) + ' 粮+' + fmt(tr.food), icon: 'none' }); this.refresh(); break; }
       case 'gov': { var gr = E.appointGov(S, v, d.g); if(!gr.ok) wx.showToast({ title: gr.reason, icon: 'none' }); else wx.showToast({ title: '已委任城主', icon: 'none' }); this.refresh(); break; }

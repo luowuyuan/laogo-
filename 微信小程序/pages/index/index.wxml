@@ -410,7 +410,7 @@
         <view class="panel">
           <view class="h2">大地图</view>
           <view class="small">{{map.head}}</view>
-          <view class="small">{{map.empire.progress}} ｜ 第 {{map.empire.cycle}} 周目（每多一周目全军 攻/防/血 +5%，最高 +50%）</view>
+          <view class="small">{{map.empire.progress}} ｜ 第 {{map.empire.cycle}} 周目（每多一周目全军 攻/防/血 +5%，无上限叠加）</view>
           <view wx:if="{{map.empire.won}}" class="ops"><view class="btn acc" data-act="newcycle" bindtap="onTap">开新朝 → 下一周目</view></view>
           <view class="ops">
             <text class="small">改换门庭（{{map.change.cost}}黄金，率城改旗，{{map.change.busy ? '部队在外不可换' : '可换'}}）：</text>
@@ -469,9 +469,12 @@
               <block wx:if="{{map.city.detail.mine}}">
                 <view class="small">{{map.city.detail.govText}}</view>
                 <view class="small">{{map.city.detail.taxText}}</view>
+                <view class="small">{{map.city.detail.devText}}</view>
+                <view wx:if="{{!map.city.detail.devCan}}" class="small">{{map.city.detail.devReason}}</view>
                 <view class="ops">
                   <text class="tag ok">我军城池</text>
                   <view class="btn sm {{map.city.detail.taxReady ? 'acc' : 'dis'}}" data-act="tax" data-v="{{map.city.detail.c}}" bindtap="onTap">征收</view>
+                  <view class="btn sm {{map.city.detail.devCan ? 'acc' : 'dis'}}" data-act="devcity" data-v="{{map.city.detail.c}}" bindtap="onTap">城建升级（{{map.city.detail.devCostText}}）</view>
                   <view wx:if="{{map.city.detail.hasGov}}" class="btn sm" data-act="ungov" data-v="{{map.city.detail.c}}" bindtap="onTap">撤城主</view>
                 </view>
                 <view wx:if="{{map.city.detail.govOpts.length}}" class="ops">

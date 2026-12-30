@@ -897,6 +897,72 @@
   }
 
 
+  /* ================= v5.22 城池养成（城建等级 → 提高基础税率） =================
+
+     己方城池可花 铜 + 粮 升级城建（上限 30 级，费用每级 ×1.5）：每级 基础税率 +10%，
+
+     即 taxYield 的基数 ×(1 + 0.10×城建等级)，再乘城主成长倍率。城破易主会掉回 0 级。 */
+
+  var CITY_DEV_MAX = 30, CITY_DEV_STEP = 0.10, CITY_DEV_GROW = 1.5;
+
+  var CITY_DEV_COST = {
+
+    '小城': {copper:800,   food:400},
+
+    '县城': {copper:1500,  food:750},
+
+    '郡城': {copper:3000,  food:1500},
+
+    '州城': {copper:6000,  food:3000},
+
+    '都城': {copper:12000, food:6000}
+
+  };
+
+  function cityDevOf(S, cityId){ var cs = (S.cityState || {})[cityId]; return Math.max(0, Math.min(CITY_DEV_MAX, (cs && cs.dev) || 0)); }
+
+  function cityDevCost(S, cityId){
+
+    var c = CITY_MAP[cityId], base = CITY_DEV_COST[c ? c.k : '小城'] || CITY_DEV_COST['小城'];
+
+    var lv = cityDevOf(S, cityId), k = Math.pow(CITY_DEV_GROW, lv);
+
+    return {copper: Math.round(base.copper * k), food: Math.round(base.food * k)};
+
+  }
+
+  function canDevCity(S, cityId){
+
+    if(!CITY_MAP[cityId]) return {ok:false, reason:'无此城'};
+
+    if(!isMine(S, cityId)) return {ok:false, reason:'只能经营己方城池'};
+
+    if(cityDevOf(S, cityId) >= CITY_DEV_MAX) return {ok:false, reason:'城建已满（' + CITY_DEV_MAX + ' 级）'};
+
+    var c = cityDevCost(S, cityId);
+
+    if(S.res.copper < c.copper) return {ok:false, reason:'铜钱不足（需 ' + fmt(c.copper) + '）'};
+
+    if(S.res.food < c.food) return {ok:false, reason:'粮食不足（需 ' + fmt(c.food) + '）'};
+
+    return {ok:true, cost:c, lv: cityDevOf(S, cityId) + 1};
+
+  }
+
+  function devCity(S, cityId){
+
+    var r = canDevCity(S, cityId); if(!r.ok) return r;
+
+    S.res.copper -= r.cost.copper; S.res.food -= r.cost.food;
+
+    S.cityState[cityId].dev = (S.cityState[cityId].dev || 0) + 1;
+
+    pushLog(S, '【城建】' + CITY_MAP[cityId].n + ' 城建 → ' + S.cityState[cityId].dev + ' 级（基础税率 +' + Math.round(S.cityState[cityId].dev * CITY_DEV_STEP * 100) + '%）', 'l-buy');
+
+    return {ok:true, lv:S.cityState[cityId].dev, cost:r.cost};
+
+  }
+
   /* ================= v5.20 一键征收：把所有可征收的己方城池一次收完 ================= */
 
   function collectTaxAll(S, nowMs){
@@ -1334,7 +1400,7 @@
 
   }
 
-  /* v5.15 周目加成：每多一周目，全军 攻/防/血 +5%（最高 +50%） */
+  /* v5.15/5.17 周目加成：每多一周目，全军 攻/防/血 +5%（v5.17 起无限叠加） */
 
   function cycleBonus(S){ return Math.max(0, (S.cycle || 1) - 1) * 0.05; }   // v5.17：无限叠加（每通关一次 +5%）
 
@@ -1503,9 +1569,10 @@
 
     var base = cityTaxBase(cityId), g = govOf(S, cityId);
 
-    var mult = g ? (1 + (g.growth || 0) / 100) : 0.5;   // v5.20：按成长算，成长 57 → ×1.57
+    var dev = cityDevOf(S, cityId), devMult = 1 + dev * CITY_DEV_STEP;   // v5.22 城建：每级基础税率 +10%
+    var mult = (g ? (1 + (g.growth || 0) / 100) : 0.5) * devMult;   // v5.20：按成长算，成长 57 → ×1.57
 
-    return {copper: Math.round(base.copper * mult), food: Math.round(base.food * mult), mult: mult, gov: g};
+    return {copper: Math.round(base.copper * mult), food: Math.round(base.food * mult), mult: mult, gov: g, dev: dev};
 
   }
 
@@ -2922,7 +2989,7 @@
         var city = CITY_MAP[cityId], k = CITY_KINDS[city.k], cs = S.cityState[cityId];
         if(B.def.wall <= 0){
           captured = true; cs.owner = S.player.nation; cs.wall = 0;
-          cs.gov = null; cs.taxAt = 0; S.natPts = (S.natPts || 0) + 1;   // v5.13：新占城池重置城主、国运点 +1
+          cs.gov = null; cs.taxAt = 0; cs.dev = 0; S.natPts = (S.natPts || 0) + 1;   // v5.13：新占城池重置城主、国运点 +1；v5.22 城建归零
           bumpQuest(S, 'siege', 1);   // v5.15 每日委托
           settle.push('◆ 国运点 +1（当前 ' + S.natPts + '）——【地图】页可点国策');
           S.ruler.rep += k.rep;
@@ -3127,6 +3194,7 @@
       S.nat = S.nat || {}; S.natPts = S.natPts || 0;   // v5.13 国策
       S.titles = S.titles || {}; S.taxN = S.taxN || 0;   // v5.14 称号
       S.endlessBest = S.endlessBest || 0; S.endlessRuns = S.endlessRuns || 0;   // v5.17 七国之乱
+      Object.keys(S.cityState).forEach(function(cid){ var cd = S.cityState[cid]; if(cd && !(cd.dev >= 0)) cd.dev = 0; if(cd && cd.dev > CITY_DEV_MAX) cd.dev = CITY_DEV_MAX; });   // v5.22 城建等级
       S.lastSeenAt = S.lastSeenAt || S.lastTick || 0;     // v5.15 离线收益
       NAT_POLICIES.forEach(function(p){ S.nat[p.id] = Math.max(0, Math.min(NAT_MAX, S.nat[p.id] || 0)); });
       Object.keys(S.cityState).forEach(function(cid){ var cst = S.cityState[cid]; if(!cst) return;
@@ -4101,11 +4169,29 @@
       var ca2 = combineAll(Sv);
       chk('v5.20 一键合成：3 件白甲 → 1 件绿甲', ca2.ok === true && ca2.n === 1 && Sv.equips.some(function(e){ return e.q === 2 && e.slot === 'armor'; }));
     })();
+
+    // ================= v5.22 自检：城池养成（城建升级提高基础税率） =================
+    (function(){
+      var Sc2 = newGame(T0 + 1000000, {name:'v522', nation:'魏'});
+      var cidD = cityIdOf('魏', 3), gd = Sc2.generals[0];
+      Sc2.res.copper = 1e7; Sc2.res.food = 1e7;
+      var t0d = taxYield(Sc2, cidD);
+      var dc1 = devCity(Sc2, cidD);
+      var t1d = taxYield(Sc2, cidD);
+      chk('v5.22 城建升级：Lv1 → 基础税率 +10%（征收基数 ×1.10）', dc1.ok === true && cityDevOf(Sc2, cidD) === 1 && Math.abs(t1d.copper / t0d.copper - 1.10) < 0.02);
+      chk('v5.22 城建费用逐级 ×1.5', cityDevCost(Sc2, cidD).copper === Math.round(CITY_DEV_COST['州城'].copper * 1.5));
+      appointGov(Sc2, cidD, gd.id);
+      var t2d = taxYield(Sc2, cidD);
+      chk('v5.22 城主成长 × 城建税率叠加', Math.abs(t2d.mult - (1 + gd.growth / 100) * 1.10) < 1e-9);
+      Sc2.cityState[cidD].dev = CITY_DEV_MAX;
+      chk('v5.22 城建上限 30 级', canDevCity(Sc2, cidD).ok === false && canDevCity(Sc2, cidD).reason.indexOf('已满') >= 0);
+      chk('v5.22 只能经营己方城池', canDevCity(Sc2, cityIdOf('吴', 1)).ok === false);
+    })();
     return errs;
   }
 
   window.GameEngine = {
-    VERSION: '5.21', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.22', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -4169,6 +4255,7 @@
     codexFamousN: codexFamousN, codexBonus: codexBonus, codexEquipN: codexEquipN,
     BANDIT_DROP_ITEMS: BANDIT_DROP_ITEMS, banditDropRolls: banditDropRolls, banditLootDrop: banditLootDrop,
     ENDLESS_MAX_WAVES: ENDLESS_MAX_WAVES, endlessWaveSquads: endlessWaveSquads, endlessArmyOk: endlessArmyOk, runEndless: runEndless,
+    CITY_DEV_MAX: CITY_DEV_MAX, CITY_DEV_STEP: CITY_DEV_STEP, CITY_DEV_COST: CITY_DEV_COST, cityDevOf: cityDevOf, cityDevCost: cityDevCost, canDevCity: canDevCity, devCity: devCity,
     collectTaxAll: collectTaxAll, deconstructAll: deconstructAll, combineAll: combineAll,
     canClaimBigQuest: canClaimBigQuest, claimBigQuest: claimBigQuest, mingjiangCandidates: mingjiangCandidates, canUseMingjiang: canUseMingjiang, useMingjiang: useMingjiang,
     QUEST_POOL: QUEST_POOL, questDef: questDef, dailyQuests: dailyQuests, bumpQuest: bumpQuest, canClaimQuest: canClaimQuest, claimQuest: claimQuest,
