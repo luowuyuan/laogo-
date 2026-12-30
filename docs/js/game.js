@@ -79,13 +79,14 @@
     chest_bronze:{name:'青铜宝箱', price:60, kind:'chest', desc:'【背包】打开：铜钱 + 随机道具，约半数得 Lv1~2 白/绿装备，小概率强化石、黄金'},
     chest_silver:{name:'白银宝箱', price:180, kind:'chest', desc:'【背包】打开：必得 1 件 Lv2~4 绿/蓝装备 + 强化石×1~2 + 铜钱（35% 附赠增幅石）'},
     chest_gold:  {name:'黄金宝箱', price:480, kind:'chest', desc:'【背包】打开：必得 1 件 Lv4~6 蓝/紫装备（25% 再出一件紫~红）+ 增幅石 + 强化石×2~3 + 黄金'},
+    yishu:{name:'医书', price:70, kind:'gen', desc:'指定武将 医 +1（医越高，士兵越多转为伤兵、越少阵亡，无上限）'},
     mingjiang:{name:'名将令', price:0, kind:'use', desc:'每日大赏奖励：使用后从尚未归降的名将里随机招揽 1 名（需将领名额）'},
     gem_bag:{name:'宝石袋', price:120, kind:'chest', desc:'【背包】打开：必得 1 颗随机 1~3 级宝石（40% 再得 1 颗）'},
     guoyun:{name:'国运令', price:300, kind:'use', desc:'立即获得 2 点国运点（在地图页【国策】面板点策）'},
     stone_enh:{name:'强化石', price:25, kind:'mat', desc:'装备强化材料：在【背包】页对装备点【强化】，每次 +1、最高 +15'},
     stone_amp:{name:'增幅石', price:80, kind:'mat', desc:'装备增幅材料：强化到 +3/+6/+9/+12/+15 后可在【背包】页点【增幅】（上限 5 重，每重全属性 +8%）'}
   };
-  var ITEM_ORDER = ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','stone_enh','stone_amp'];
+  var ITEM_ORDER = ['xianling','gaoxian','huangbang','pojun','bingshu','yishu','jingyan','xisui','yanwu','qiangbing','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','stone_enh','stone_amp'];
   // v5.14：经验书下架（战斗经验已够用），仍保留在 ITEMS 里供旧档道具使用
   var SHOP_HIDE = ['jingyan','yanwu','qiangbing','jiangyin'];   // v5.17：加属性类道具一律下架（全靠肝 / 靠爆）
   function shopOrder(){ return ITEM_ORDER.filter(function(k){ return SHOP_HIDE.indexOf(k) < 0; }); }
@@ -311,6 +312,7 @@
              lv: 1, exp: 0, growth: Math.round(growth), bt: 0, btLuck: 0, re: 0, state: 'idle', equip: {weapon:null, armor:null, mount:null},
              talent: {wu: Math.max(1, Math.round(wu)), zhi: Math.max(1, Math.round(zhi)), tong: Math.max(1, Math.round(tong))},
              lvN: 0, lvB: {wu:0, zhi:0, tong:0}, btB: {wu:0, zhi:0, tong:0}, bkB: {wu:0, zhi:0, tong:0}};   // v5.4：btB=突破累计、bkB=兵书累计；v5.6：talent=天赋底、lvN=累计升级次数（转生不清零）
+    g.med = 0;   // v5.38：医（降低士兵阵亡率）
     if(famous) g.famous = true;
     return recalcGen(g);
   }
@@ -410,6 +412,7 @@
   var EQUIP_SLOT_NAME = {weapon:'武器', armor:'铠甲', mount:'马'};
   var EQUIP_ATTR = {weapon:'wu', armor:'zhi', mount:'tong'};
   var EQUIP_BASE = {weapon:6, armor:4, mount:9};
+  var EQUIP_HP_BASE = {weapon:200, armor:600, mount:300};   // v5.38：装备另给士兵生命（数值=同公式）
   var EQUIP_LV_STEP = 0.15, EQUIP_ENH_STEP = 0.08, EQUIP_AMP_STEP = 0.08;
   var EQUIP_Q = [null,
     {name:'白', mult:1, pw:0}, {name:'绿', mult:1.5, pw:1}, {name:'蓝', mult:2, pw:2},
@@ -431,12 +434,13 @@
   function equipById(S, eid){ var a = S.equips || []; for(var i = 0; i < a.length; i++) if(a[i].id === eid) return a[i]; return null; }
   function equipAttrName(e){ return EQUIP_SLOT_NAME[e.slot] ? (EQUIP_ATTR[e.slot] === 'wu' ? '武' : (EQUIP_ATTR[e.slot] === 'zhi' ? '智' : '统')) : ''; }
   function equipStats(e){
-    if(!e || !EQUIP_BASE[e.slot]) return {wu:0, zhi:0, tong:0};
+    if(!e || !EQUIP_BASE[e.slot]) return {wu:0, zhi:0, tong:0, hp:0};
     var qm = (EQUIP_Q[e.q] || EQUIP_Q[1]).mult, lv = Math.min(EQUIP_LV_MAX, Math.max(1, e.lv || 1));
     var enh = Math.min(EQUIP_ENH_MAX, Math.max(0, e.enh || 0)), amp = Math.min(AMP_MAX, Math.max(0, e.amp || 0));
     var val = Math.ceil(EQUIP_BASE[e.slot] * (1 + EQUIP_LV_STEP * (lv - 1)) * qm * (1 + EQUIP_ENH_STEP * enh) * (1 + EQUIP_AMP_STEP * amp) - 1e-9);
     var k = EQUIP_ATTR[e.slot];
-    return {wu: k === 'wu' ? val : 0, zhi: k === 'zhi' ? val : 0, tong: k === 'tong' ? val : 0};
+    var hval = Math.ceil(EQUIP_HP_BASE[e.slot] * (1 + EQUIP_LV_STEP * (lv - 1)) * qm * (1 + EQUIP_ENH_STEP * enh) * (1 + EQUIP_AMP_STEP * amp) - 1e-9);
+    return {wu: k === 'wu' ? val : 0, zhi: k === 'zhi' ? val : 0, tong: k === 'tong' ? val : 0, hp: hval};
   }
   function equipLabel(e){
     if(!e) return '';
@@ -1162,6 +1166,7 @@
     {k:'pojun',        w:7},
 
     {k:'bingshu',      w:7},
+    {k:'yishu',        w:6},
 
     {k:'jingyan',      w:5},
 
@@ -1751,12 +1756,12 @@
   function codexEquipN(S){ return Object.keys(S.equipDex || {}).length; }
 
   function equipBonus(S, g){
-    var b = {wu:0, zhi:0, tong:0};
+    var b = {wu:0, zhi:0, tong:0, hp:0};
     if(!g || !g.equip) return b;
     EQUIP_SLOTS.forEach(function(sl){
       var eid = g.equip[sl]; if(!eid) return;
       var e = equipById(S, eid); if(!e) return;
-      var st = equipStats(e); b.wu += st.wu; b.zhi += st.zhi; b.tong += st.tong;
+      var st = equipStats(e); b.wu += st.wu; b.zhi += st.zhi; b.tong += st.tong; b.hp += (st.hp || 0);
     });
     return b;
   }
@@ -2042,6 +2047,8 @@
   // 统兵上限（原版公式 × 突破 × 演武令）—— v5.5：封地只剩主城一处（取消开封地），不再有 fiefCap / hall
   function genCapacity(S, g){
     var cmd = 1 + (S.techs.command || 0) * 0.05;
+    var enhSum = 0; ARM_ORDER.forEach(function(a){ enhSum += barrackEnhOf(S, a); });
+    cmd *= (1 + 0.02 * enhSum);   // v5.38：兵营强化每阶额外 +2% 统兵
     var bt = 1 + 0.08 * (g.bt || 0);
     var yw = 1 + 0.05 * ((S.buffs && S.buffs.yanwu) || 0);
     // v5.6：等级项用「累计升级次数 lvN」而非显示等级 lv —— 否则先练后转(lv=1) 与 先转后练(lv=20) 统兵会天差地别
@@ -2436,6 +2443,10 @@
       g.bkB[bkKey] += 3;   // v5.4：兵书加成单独记账，洗髓时保留；v5.6：走 recalcGen 动态派生（转生倍率实时生效）
       recalcGen(g);
       msg = genTagText(g) + ' 研读兵书：' + ['武 +3', '智 +3', '统 +3'][which] + '（洗髓不洗掉）→ 武 ' + fmt(genWu(S, g)) + ' 智 ' + fmt(genZhi(S, g)) + ' 统 ' + fmt(genTong(S, g));
+    } else if(key === 'yishu'){
+      S.items[key]--;
+      g.med = (g.med || 0) + 1;
+      msg = genTagText(g) + ' 研读医书：医 +1 → ' + g.med + '（阵亡率 −' + Math.min(55, g.med) + '%）';
     } else if(key === 'jingyan'){
       S.items[key]--;
       var ups = addGenExp(S, g, 600);
@@ -2891,7 +2902,7 @@
   /* ================= 战斗准备 / 结算 ================= */
   function genSpecFor(S, s){
     var g = s.gid ? genById(S, s.gid) : null;
-    return g ? {name:g.name, cls:g.cls, wu:genWu(S, g), zhi:genZhi(S, g), tong:genTong(S, g), lv:g.lv, growth:g.growth || 0} : playerGen(S, s.unit);
+    return g ? {name:g.name, cls:g.cls, wu:genWu(S, g), zhi:genZhi(S, g), tong:genTong(S, g), hp: equipBonus(S, g).hp || 0, lv:g.lv, growth:g.growth || 0} : playerGen(S, s.unit);
   }
   function prepBattle(S, exp){
     var defSpec, title, cityId = exp.cityId, bandit = null, city = null, res = null;
@@ -3034,7 +3045,10 @@
     B.atk.squads.forEach(function(sq){
       var m = sq.meta || fallbackSpec[fbIdx++] || {};
       var start = (sq.meta ? sq.start : (m.count || sq.start || 0)), alive = Math.max(0, sq.count);
-      var loss = Math.max(0, start - alive), wound = Math.floor(loss * 0.4), dead = loss - wound;
+      var gm0 = m.gid ? genById(S, m.gid) : null;
+      var medV = gm0 ? (gm0.med || 0) : 0;   // v5.38：医 越高，伤员越多、阵亡越少
+      var woundRate = Math.min(0.95, 0.4 + 0.01 * medV);
+      var loss = Math.max(0, start - alive), wound = Math.floor(loss * woundRate), dead = loss - wound;
       S.troops[sq.unit] = (S.troops[sq.unit] || 0) + alive;
       S.wounded[sq.unit] = (S.wounded[sq.unit] || 0) + wound;
       lossTxt.push(sq.unit + ' ' + fmt(start) + ' → ' + fmt(alive) + '（阵亡 ' + fmt(dead) + ' ｜ 伤兵 ' + fmt(wound) + '）');
@@ -3408,7 +3422,7 @@
     })();
     chk('5 建筑（书院 + 步/弓/骑/车四大兵营；无资源建筑/大厅）', Object.keys(BUILDINGS).length === 5 && BUILD_ORDER.join() === 'school,inf,arc,cav,cha' && SLOTS === 5 && !BUILDINGS.hall && !BUILDINGS.house && !BUILDINGS.farm && !BUILDINGS.market && !BUILDINGS.mint);
     chk('10 科技（去掉 人口/产量 类）', TECH_ORDER.length === 10 && !TECHS.engineering && !TECHS.farming && !TECHS.irrigation && !TECHS.trade && !TECHS.minting);
-    chk('商城 13 件在售（v5.17：下架 演武令/强兵令/将印；仍无屯田策 / 封地令）', shopOrder().length === 13 && shopOrder().every(function(k){ return ITEMS[k]; }) && shopOrder().indexOf('jingyan') < 0 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && !ITEMS.tuntian && !ITEMS.fengdi);
+    chk('商城 14 件在售（v5.38：加入医书；已下架 演武令/强兵令/将印/经验书）', shopOrder().length === 14 && shopOrder().every(function(k){ return ITEMS[k]; }) && shopOrder().indexOf('jingyan') < 0 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && !ITEMS.tuntian && !ITEMS.fengdi);
     chk('无木/铁 资源体系', !BUILDINGS.lumber && !BUILDINGS.mine && !TECHS.logging && !TECHS.smelting && !ITEMS.shenjiang);
     chk('名将名册 ≥ 80 且唯一分配（且不驻本国城池）', FAMOUS_ORDER.length >= 80 && famousAllAssigned() && new Set(FAMOUS_ORDER).size === FAMOUS_ORDER.length &&
       CITIES.every(function(c){ return !c.mg || c.nation === '黄巾' || FAMOUS[c.mg].nation !== c.nation; }));
@@ -4177,7 +4191,7 @@
       chk('v5.14 天工：四营强化满阶 → 获得称号', checkTitles(St).some(function(x){ return x.id === 'tiangong'; }) && St.titles.tiangong === 1);
       ARM_ORDER.forEach(function(a){ St.tactic[a] = TACTIC_MAX; });
       chk('v5.14 兵圣：四阵法满级 → 获得称号', checkTitles(St).some(function(x){ return x.id === 'bingsheng'; }) && St.titles.bingsheng === 1);
-      chk('v5.14 商城：在售 13 件（宝石袋 / 国运令 上架、经验书与加属性道具下架）', shopOrder().length === 13 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && shopOrder().indexOf('jingyan') < 0 && !!ITEMS.jingyan);
+      chk('v5.14 商城：在售 13 件（宝石袋 / 国运令 上架、经验书与加属性道具下架）', shopOrder().length === 14 && shopOrder().indexOf('gem_bag') >= 0 && shopOrder().indexOf('guoyun') >= 0 && shopOrder().indexOf('jingyan') < 0 && !!ITEMS.jingyan);
       St.items.gem_bag = 1; var og = useItem(St, 'gem_bag');
       chk('v5.14 宝石袋：开出宝石进背包', og.ok === true && gemList(St).length >= 1);
       St.items.guoyun = 1; var gyBefore = natPtsOf(St), og2 = useItem(St, 'guoyun');
@@ -4236,7 +4250,7 @@
       var rz = runEndless(Sz, az.id, T0 + 970000);
       chk('v5.17 七国之乱：至少守 1 波、记录最佳波数、有战利品与经验', rz.ok === true && rz.waves >= 1 && Sz.endlessBest === rz.waves && Sz.endlessRuns === 1 && Sz.res.copper > 0 && Sz.res.food > 0 && rz.exp > 0 && rz.killed > 0);
       chk('v5.17 七国之乱：出战的兵会真死（战后兵池 < 5000）', (Sz.troops['民兵'] || 0) < 5000);
-      chk('v5.17 商城下架加属性道具（演武令/强兵令/将印/经验书），在售 13 件', shopOrder().length === 13 && ['yanwu','qiangbing','jiangyin','jingyan'].every(function(k){ return shopOrder().indexOf(k) < 0; }) && !!ITEMS.yanwu);
+      chk('v5.17 商城下架加属性道具（演武令/强兵令/将印/经验书），在售 13 件', shopOrder().length === 14 && ['yanwu','qiangbing','jiangyin','jingyan'].every(function(k){ return shopOrder().indexOf(k) < 0; }) && !!ITEMS.yanwu);
       chk('v5.17 周目加成无限叠加（第 11 周目 +50%、第 21 周目 +100%）', Math.abs(cycleBonus({cycle:11}) - 0.50) < 1e-9 && Math.abs(cycleBonus({cycle:21}) - 1.00) < 1e-9);
     })();
 
@@ -4321,7 +4335,7 @@
   }
 
   window.GameEngine = {
-    VERSION: '5.37', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.38', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,

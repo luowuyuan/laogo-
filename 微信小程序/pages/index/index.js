@@ -88,7 +88,7 @@ var HELP_LIST = [
  },
  {
   "t": "兵种",
-  "d": "步兵 / 弓兵 / 骑兵 / 战车 四系 16 兵种，兵营等级决定可招阶数。克制：骑→步、步→弓、弓→骑，战车无克制。属性看 攻 / 防 / 血 / 蓄力（越高出手越快）/ 移速。武将三维也参与：武力影响攻击、智力影响防御、统率影响士兵生命（每 1 统 +0.5 血）。"
+  "d": "步兵 / 弓兵 / 骑兵 / 战车 四系 16 兵种，兵营等级决定可招阶数。克制：骑→步、步→弓、弓→骑，战车无克制。属性看 攻 / 防 / 血 / 蓄力（越高出手越快）/ 移速。武将三维：武力→攻击、智力→防御、统率→统兵上限；另有「医」影响士兵阵亡率（用医书提升，医越高伤员越多、阵亡越少）。"
  },
  {
   "t": "征兵",
@@ -96,7 +96,7 @@ var HELP_LIST = [
  },
  {
   "t": "装备",
-  "d": "武器→武、铠甲→智、马→统。强化只吃强化石（无上限）；增幅只吃增幅石（每重全属性 +8%，无上限）；紫装起带词条；宝石孔随品质 白0/绿1/蓝1/紫2/橙2/红3；同武将同品质三件套 → 全军 攻/防/血 +1%×品质。背包【一键分解】拆未穿戴 ≤蓝装，【一键合成】把 3 件同部位同品质合成高一色。"
+  "d": "武器→武、铠甲→智、马→统，另三件还加士兵生命。强化只吃强化石（无上限）；增幅只吃增幅石（每重全属性 +8%，无上限）；紫装起带词条；宝石孔随品质 白0/绿1/蓝1/紫2/橙2/红3；同武将同品质三件套 → 全军 攻/防/血 +1%×品质。背包【一键分解】拆未穿戴 ≤蓝装，【一键合成】把 3 件同部位同品质合成高一色。"
  },
  {
   "t": "宝石",
@@ -205,7 +205,7 @@ function vm_barrack(){
     var lv = bs[k], tier = lv >= 10 ? 4 : (lv >= 7 ? 3 : (lv >= 4 ? 2 : (lv >= 1 ? 1 : 0)));
     var enh = E.barrackEnhOf(S, k), ce = E.canBarrackEnh(S, k), cost = E.barrackEnhCost(S, k);
     return { arm: k, name: E.BUILDINGS[k].name, lv: lv, tierText: tier ? ('1–' + tier + ' 阶') : '—', enh: enh,
-      enhText: E.ARM_NAME[k] + ' 强化 ' + enh + ' 阶：攻/防/血 +' + Math.round(enh * E.BARRACK_ENH_STEP * 100) + '%',
+      enhText: E.ARM_NAME[k] + ' 强化 ' + enh + ' 阶：本系攻/防/血 +' + Math.round(enh * E.BARRACK_ENH_STEP * 100) + '% · 统兵 +' + (2 * enh) + '%',
       enhCost: fmt(cost), canEnh: ce.ok, enhReason: ce.ok ? '' : ce.reason };
   });
   var tactics = E.ARM_ORDER.map(function(k){
@@ -253,7 +253,8 @@ function vm_gen(){
       state: g.state === 'march' ? '出征中' : (E.genInFormation(S, g.id) ? '编队中' : '空闲'), stateCls: g.state === 'march' ? 'no' : (E.genInFormation(S, g.id) ? '' : 'ok'),
       wu: fmt(E.genWu(S, g)), zhi: fmt(E.genZhi(S, g)), tong: fmt(E.genTong(S, g)), capacity: fmt(capG), exp: fmt(g.exp), expNeed: fmt(E.genExpNeed(g.lv)), luck: g.btLuck || 0,
       canBt: h.ok, btReason: h.reason || '', btRate: Math.round(Math.min(1, 0.55 + (g.btLuck || 0) / 100) * 100), btCost: fmt(2000 * (bt + 1)),
-      pojun: S.items.pojun || 0, bingshu: S.items.bingshu || 0, jingyan: S.items.jingyan || 0, xisui: S.items.xisui || 0,
+      pojun: S.items.pojun || 0, bingshu: S.items.bingshu || 0, yishu: S.items.yishu || 0, jingyan: S.items.jingyan || 0, xisui: S.items.xisui || 0,
+      med: (g.med || 0), medPct: Math.min(55, (g.med || 0)),
       re: g.re || 0, reMult: E.rebirthMultText(g.re || 0), reCost: fmt(E.rebirthCost(S, g)), canRe: rc.ok, reReason: rc.ok ? '' : rc.reason,
       teamTxt: teamTxt,
       setTxt: setQ >= 2 ? ('套装 · ' + E.EQUIP_Q[setQ].name + ' 3/3（全军 攻/防/血 +' + setQ + '%）') : '',
@@ -306,7 +307,7 @@ function vm_bag(){
     var ce = E.canEnhance(S, e.id), ca = E.canAmplify(S, e.id), c = E.enhCost(S, e), ac = E.ampCost(S, e);
     var dv = E.deconstructValue(e) || {stone_enh:0, stone_amp:0, copper:0};
     var gslot = E.gemSlotsOf(e);
-    return { id: e.id, q: e.q, qname: E.EQUIP_Q[e.q || 1].name, name: e.name, lv: e.lv || 1, slot: e.slot, slotName: E.EQUIP_SLOT_NAME[e.slot], label: E.equipLabel(e),
+    return { id: e.id, q: e.q, qname: E.EQUIP_Q[e.q || 1].name, name: e.name, lv: e.lv || 1, slot: e.slot, slotName: E.EQUIP_SLOT_NAME[e.slot], label: E.equipLabel(e), hp: fmt(st.hp || 0),
       gemSlots: gslot, gemUsed: (e.gems || []).length, gemText: E.equipGemText(e), setHint: E.equipSetOf(S, E.genById(S, e.owner)) >= 2 ? '套装 3/3' : '',
       wu: fmt(st.wu), zhi: fmt(st.zhi), tong: fmt(st.tong), enh: e.enh || 0, amp: e.amp || 0,
       affix: E.equipAffixText(e),

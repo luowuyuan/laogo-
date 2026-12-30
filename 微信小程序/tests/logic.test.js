@@ -201,7 +201,7 @@ expect('遣散 100 民兵（兵池 ' + m1.count + ' → ' + m2.count + '）', pa
 
 // 商城 / 武将 / 酒馆
 tap('tab', 'shop');
-expect('商城 13 件（v5.17 下架 演武令/强兵令/将印；仍含宝石袋/国运令/宝箱/强化石/增幅石）', page.data.shop.items.length === 13 && page.data.shop.items.some(function(i){ return i.k === 'gem_bag'; }) && page.data.shop.items.some(function(i){ return i.k === 'guoyun'; }) && !page.data.shop.items.some(function(i){ return i.k === 'jingyan' || i.k === 'yanwu' || i.k === 'qiangbing' || i.k === 'jiangyin'; }) && ['chest_bronze','chest_silver','chest_gold','stone_enh','stone_amp'].every(function(k){ return page.data.shop.items.some(function(i){ return i.k === k; }); }) && !page.data.shop.items.some(function(i){ return i.k === 'fengdi' || i.k === 'tuntian'; }) && page.data.shop.buffText.indexOf('封地令') < 0 && page.data.shop.buffText.indexOf('屯田策') < 0);
+expect('商城 14 件（v5.38 加入医书；仍含宝石袋/国运令/宝箱/强化石/增幅石）', page.data.shop.items.length === 14 && page.data.shop.items.some(function(i){ return i.k === 'gem_bag'; }) && page.data.shop.items.some(function(i){ return i.k === 'guoyun'; }) && !page.data.shop.items.some(function(i){ return i.k === 'jingyan' || i.k === 'yanwu' || i.k === 'qiangbing' || i.k === 'jiangyin'; }) && ['chest_bronze','chest_silver','chest_gold','stone_enh','stone_amp'].every(function(k){ return page.data.shop.items.some(function(i){ return i.k === k; }); }) && !page.data.shop.items.some(function(i){ return i.k === 'fengdi' || i.k === 'tuntian'; }) && page.data.shop.buffText.indexOf('封地令') < 0 && page.data.shop.buffText.indexOf('屯田策') < 0);
 tap('buy', 'huangbang'); tap('buy', 'xianling');
 expect('买 招皇榜 + 求贤令', page.data.shop.inv.some(function(i){ return i.k === 'huangbang'; }) && page.data.shop.inv.some(function(i){ return i.k === 'xianling'; }));
 tap('tab', 'gen');

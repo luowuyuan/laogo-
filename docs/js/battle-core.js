@@ -83,7 +83,7 @@
     return {
       atk: (g.wu * 0.05 + u.atk) * (1 + ta + b.atk),
       defBase: (g.zhi * 0.05 + u.def) * (1 + td + b.def),
-      hp: (u.hp + (g.tong || 0) * 0.5) * (1 + th + b.hp),   // v5.37：统率影响士兵生命（每 1 统 +0.5 血，跟着装备/转生/突破一起长）
+      hp: (u.hp + (g.hp || 0)) * (1 + th + b.hp),   // v5.38：装备/生命的固定加血（g.hp）加在基础血上，再乘百分比加成
       wall: wall
     };
   }
