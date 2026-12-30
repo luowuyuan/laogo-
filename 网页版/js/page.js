@@ -786,7 +786,7 @@ window.Page({
       case 'expres': S.tab = 'exp'; S.exp = { kind: 'resource', target: v }; S.formation = []; this.refresh(); break;
       /* 出征 */
       case 'exptab': S.expTab = v; this.refresh(); break;
-      case 'endless':       case 'tobattle': { this.maybeOpenBattle(); if(!battle) wx.showToast({ title: '没有待打的战斗', icon: 'none' }); this.refresh(); break; }
+      case 'tobattle': { this.maybeOpenBattle(); if(!battle) wx.showToast({ title: '没有待打的战斗', icon: 'none' }); this.refresh(); break; }
       case 'repair': { var rep2 = E.repairMarch(S); if(!rep2.ok) wx.showToast({ title: '没有卡住的武将', icon: 'none' }); else wx.showToast({ title: '已放出 ' + rep2.n + ' 名武将' + (rep2.dropped ? ('、清理 ' + rep2.dropped + ' 场异常战斗') : ''), icon: 'none' }); this.maybeOpenBattle(); this.refresh(); break; }
       case 'endless': { var er = E.runEndless(S, v, now); if(!er.ok) wx.showToast({ title: er.reason, icon: 'none' }); else wx.showModal({ title: '七国之乱 · 第 ' + er.runs + ' 次出征', content: er.lines.join(' / '), showCancel: false }); this.refresh(); break; }
       case 'bandit': S.banditSel = Number(v); this.refresh(); break;
