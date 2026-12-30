@@ -574,7 +574,11 @@ window.Page({
   refresh: function(){
     if(!S){ this.setData({ started: false, start: vmStart() }); return; }
     var patch = { started: true, res: vmRes(S), tab: S.tab, helpOpen: helpOpen, help: { list: HELP_LIST }, battlePending: (S.battleQueue || []).length };
-    patch[S.tab] = VM[S.tab]();
+    try{ patch[S.tab] = VM[S.tab](); }catch(err){
+      console.error('[VM]' + S.tab + ' 渲染出错', err);
+      patch[S.tab] = null;
+      wx.showToast({ title: '界面出错：' + (err && err.message ? err.message : err), icon: 'none' });
+    }
     this.setData(patch);
     lastKey = structKey(S);
   },
@@ -788,7 +792,7 @@ window.Page({
       case 'exptab': S.expTab = v; this.refresh(); break;
       case 'tobattle': { this.maybeOpenBattle(); if(!battle) wx.showToast({ title: '没有待打的战斗', icon: 'none' }); this.refresh(); break; }
       case 'repair': { var rep2 = E.repairMarch(S); if(!rep2.ok) wx.showToast({ title: '没有卡住的武将', icon: 'none' }); else wx.showToast({ title: '已放出 ' + rep2.n + ' 名武将' + (rep2.dropped ? ('、清理 ' + rep2.dropped + ' 场异常战斗') : ''), icon: 'none' }); this.maybeOpenBattle(); this.refresh(); break; }
-      case 'endless': { var er = E.runEndless(S, v, now); if(!er.ok) wx.showToast({ title: er.reason, icon: 'none' }); else wx.showModal({ title: '七国之乱 · 第 ' + er.runs + ' 次出征', content: er.lines.join(' / '), showCancel: false }); this.refresh(); break; }
+      case 'endless': { try{ var er = E.runEndless(S, v, now); if(!er.ok) wx.showToast({ title: er.reason, icon: 'none' }); else wx.showModal({ title: '七国之乱 · 第 ' + er.runs + ' 次出征', content: er.lines.join(' / '), showCancel: false }); }catch(err0){ console.error('[endless]', err0); wx.showModal({ title: '七国之乱出错', content: String(err0 && err0.message || err0), showCancel: false }); } this.refresh(); break; }
       case 'bandit': S.banditSel = Number(v); this.refresh(); break;
       case 'banditlv': r = E.banditLvStep(S, Number(v)); if(!r.ok) wx.showToast({ title: r.reason, icon: 'none' }); this.refresh(); break;
       case 'cityfilter': S.cityNation = v; S.cityPage = 0; this.refresh(); break;
