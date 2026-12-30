@@ -264,7 +264,7 @@
               <text class="tag {{item.stateCls}}">{{item.state}}</text>
             </view>
             <view class="small">武 {{item.wu}} ｜ 智 {{item.zhi}} ｜ 统 {{item.tong}} ｜ 统兵 {{item.capacity}} ｜ 经验 {{item.exp}}/{{item.expNeed}}<text wx:if="{{item.luck}}"> ｜ 祝福 {{item.luck}}</text></view>
-            <view class="small">带兵：{{item.teamTxt}}<text wx:if="{{item.re}}" class="gold-t"> ｜ 转生 {{item.re}} 次（全部成长 {{item.reMult}}）</text><text wx:if="{{item.med}}" class="gold-t"> ｜ 医 {{item.med}}（阵亡率 −{{item.medPct}}%）</text></view>
+            <view class="small">带兵：{{item.teamTxt}}<text wx:if="{{item.re}}" class="gold-t"> ｜ 转生 {{item.re}} 次（全部成长 {{item.reMult}}）</text><text wx:if="{{item.med}}" class="gold-t"> ｜ 医 {{item.med}}/{{item.medMax}}（阵亡率 −{{item.medPct}}%）</text></view>
             <view wx:if="{{item.setTxt}}" class="small gold-t">{{item.setTxt}}</view>
             <view class="small">装备：<text wx:for="{{item.equips}}" wx:for-item="eq" wx:key="slot" class="{{eq.has ? 'eqon' : ''}}">{{eq.label}} {{eq.text}}　</text></view>
             <view class="ops">
@@ -277,7 +277,7 @@
             </view>
             <view class="ops">
               <view class="btn xs {{item.bingshu > 0 ? '' : 'dis'}}" data-act="usekey" data-v="bingshu" data-gid="{{item.id}}" bindtap="onTap">兵书×{{item.bingshu}}</view>
-              <view class="btn xs {{item.yishu > 0 ? '' : 'dis'}}" data-act="usekey" data-v="yishu" data-gid="{{item.id}}" bindtap="onTap">医书×{{item.yishu}}</view>
+              <view class="btn xs {{item.yishu > 0 && !item.medFull ? '' : 'dis'}}" data-act="usekey" data-v="yishu" data-gid="{{item.id}}" bindtap="onTap">医书×{{item.yishu}}</view>
               <view class="btn xs {{item.jingyan > 0 ? '' : 'dis'}}" data-act="usekey" data-v="jingyan" data-gid="{{item.id}}" bindtap="onTap">经验书×{{item.jingyan}}</view>
               <view class="btn xs {{item.xisui > 0 ? '' : 'dis'}}" data-act="usekey" data-v="xisui" data-gid="{{item.id}}" bindtap="onTap">洗髓丹×{{item.xisui}}</view>
               <view class="btn xs red {{item.canDismiss ? '' : 'dis'}}" data-act="dismissgen" data-v="{{item.id}}" bindtap="onTap">遣散</view>

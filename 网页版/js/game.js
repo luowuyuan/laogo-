@@ -414,6 +414,9 @@
   var EQUIP_BASE = {weapon:6, armor:4, mount:9};
   var EQUIP_HP_BASE = {weapon:200, armor:600, mount:300};   // v5.38：装备另给士兵生命（数值=同公式）
   var EQUIP_LV_STEP = 0.15, EQUIP_ENH_STEP = 0.08, EQUIP_AMP_STEP = 0.08;
+  // v5.39：强化每级加成随品质上升（白 5% / 绿 6% / 蓝 7% / 紫 8% / 橙 10% / 红 12%）
+  var EQUIP_ENH_STEP_Q = [null, 0.05, 0.06, 0.07, 0.08, 0.10, 0.12];
+  function enhStepOf(e){ return EQUIP_ENH_STEP_Q[Math.max(1, Math.min(6, (e && e.q) || 1))] || EQUIP_ENH_STEP; }
   var EQUIP_Q = [null,
     {name:'白', mult:1, pw:0}, {name:'绿', mult:1.5, pw:1}, {name:'蓝', mult:2, pw:2},
     {name:'紫', mult:2.5, pw:3}, {name:'橙', mult:3, pw:4}, {name:'红', mult:4, pw:5}];
@@ -430,6 +433,7 @@
     armor: ['布甲','皮甲','铁叶甲','明光铠','兽面吞头铠','天蚕宝甲'],
     mount: ['黄骠马','西凉马','大宛良驹','照夜玉狮子','赤兔','的卢']
   };
+  var MED_MAX = 55;   // v5.39：医 上限（阵亡率最低降到 5%）
   var AMP_MAX = 999, AMP_STEP = EQUIP_AMP_STEP;     // v5.25：增幅无上限（每重 +8%）
   function equipById(S, eid){ var a = S.equips || []; for(var i = 0; i < a.length; i++) if(a[i].id === eid) return a[i]; return null; }
   function equipAttrName(e){ return EQUIP_SLOT_NAME[e.slot] ? (EQUIP_ATTR[e.slot] === 'wu' ? '武' : (EQUIP_ATTR[e.slot] === 'zhi' ? '智' : '统')) : ''; }
@@ -437,9 +441,10 @@
     if(!e || !EQUIP_BASE[e.slot]) return {wu:0, zhi:0, tong:0, hp:0};
     var qm = (EQUIP_Q[e.q] || EQUIP_Q[1]).mult, lv = Math.min(EQUIP_LV_MAX, Math.max(1, e.lv || 1));
     var enh = Math.min(EQUIP_ENH_MAX, Math.max(0, e.enh || 0)), amp = Math.min(AMP_MAX, Math.max(0, e.amp || 0));
-    var val = Math.ceil(EQUIP_BASE[e.slot] * (1 + EQUIP_LV_STEP * (lv - 1)) * qm * (1 + EQUIP_ENH_STEP * enh) * (1 + EQUIP_AMP_STEP * amp) - 1e-9);
+    var es = enhStepOf(e);
+    var val = Math.ceil(EQUIP_BASE[e.slot] * (1 + EQUIP_LV_STEP * (lv - 1)) * qm * (1 + es * enh) * (1 + EQUIP_AMP_STEP * amp) - 1e-9);
     var k = EQUIP_ATTR[e.slot];
-    var hval = Math.ceil(EQUIP_HP_BASE[e.slot] * (1 + EQUIP_LV_STEP * (lv - 1)) * qm * (1 + EQUIP_ENH_STEP * enh) * (1 + EQUIP_AMP_STEP * amp) - 1e-9);
+    var hval = Math.ceil(EQUIP_HP_BASE[e.slot] * (1 + EQUIP_LV_STEP * (lv - 1)) * qm * (1 + es * enh) * (1 + EQUIP_AMP_STEP * amp) - 1e-9);
     return {wu: k === 'wu' ? val : 0, zhi: k === 'zhi' ? val : 0, tong: k === 'tong' ? val : 0, hp: hval};
   }
   function equipLabel(e){
@@ -2445,8 +2450,9 @@
       msg = genTagText(g) + ' 研读兵书：' + ['武 +3', '智 +3', '统 +3'][which] + '（洗髓不洗掉）→ 武 ' + fmt(genWu(S, g)) + ' 智 ' + fmt(genZhi(S, g)) + ' 统 ' + fmt(genTong(S, g));
     } else if(key === 'yishu'){
       S.items[key]--;
+      if((g.med || 0) >= MED_MAX) return {ok:false, reason:genTagText(g) + ' 的医术已满（' + MED_MAX + '）'};
       g.med = (g.med || 0) + 1;
-      msg = genTagText(g) + ' 研读医书：医 +1 → ' + g.med + '（阵亡率 −' + Math.min(55, g.med) + '%）';
+      msg = genTagText(g) + ' 研读医书：医 +1 → ' + g.med + '（阵亡率 −' + g.med + '%）';
     } else if(key === 'jingyan'){
       S.items[key]--;
       var ups = addGenExp(S, g, 600);
@@ -3817,9 +3823,9 @@
       var lv3 = rollEquip(Se, 3, 3, 'weapon', 3);
       chk('装备公式 v5.8：基础 × (1+0.15×(等级−1)) × 品质，向上取整（蓝·Lv3 武器 = 6×1.3×2 = 15.6 → 16）', lv3.lv === 3 && lv3.q === 3 && equipStats(lv3).wu === Math.ceil(6 * 1.3 * 2 - 1e-9));
       lv3.enh = 2;
-      chk('强化：每 +1 乘 (1+0.08×次数)（+2 → 15.6×1.16 → 19）', equipStats(lv3).wu === Math.ceil(6 * 1.3 * 2 * 1.16 - 1e-9));
+      chk('v5.39 强化：蓝装每 +1 乘 (1+0.07×次数)（+2 → 15.6×1.14 → 18）', equipStats(lv3).wu === Math.ceil(6 * 1.3 * 2 * 1.14 - 1e-9));
       lv3.amp = 1;
-      chk('增幅乘在强化之后（1 重 ×1.08 → 20）', equipStats(lv3).wu === Math.ceil(6 * 1.3 * 2 * 1.16 * 1.08 - 1e-9) && ampReqEnh(lv3) === 6);
+      chk('增幅乘在强化之后（1 重 ×1.08）', equipStats(lv3).wu === Math.ceil(6 * 1.3 * 2 * 1.14 * 1.08 - 1e-9) && ampReqEnh(lv3) === 6);
       lv3.enh = 30; Se.items.stone_enh = 5; Se.res.copper = 99999999;
       chk('v5.25 强化无上限：+30 的装备还能继续强化到 +31（只吃强化石）', enhanceEquip(Se, lv3.id).ok === true && lv3.enh === 31 && Se.items.stone_enh === 4 && equipStats(lv3).wu > equipStats({slot:'weapon', q:3, lv:3, enh:30, amp:1}).wu);
       lv3.enh = 15; lv3.amp = 0;
@@ -4335,7 +4341,7 @@
   }
 
   window.GameEngine = {
-    VERSION: '5.38', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.39', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -4400,6 +4406,7 @@
     BANDIT_DROP_ITEMS: BANDIT_DROP_ITEMS, banditDropRolls: banditDropRolls, banditLootDrop: banditLootDrop,
     ENDLESS_MAX_WAVES: ENDLESS_MAX_WAVES, endlessWaveSquads: endlessWaveSquads, endlessArmyOk: endlessArmyOk, runEndless: runEndless,
     CITY_DEV_MAX: CITY_DEV_MAX, CITY_DEV_STEP: CITY_DEV_STEP, CITY_DEV_COST: CITY_DEV_COST, cityDevOf: cityDevOf, cityDevCost: cityDevCost, canDevCity: canDevCity, devCity: devCity,
+    MED_MAX: MED_MAX, EQUIP_ENH_STEP_Q: EQUIP_ENH_STEP_Q, enhStepOf: enhStepOf,
     CITY_LV: CITY_LV, cityGarrisonSquads: cityGarrisonSquads, lootScale: lootScale, CHEAT_LIST: CHEAT_LIST, cheatAdd: cheatAdd,
     pendingMarchIds: pendingMarchIds, stuckMarchCount: stuckMarchCount, repairMarch: repairMarch,
     collectTaxAll: collectTaxAll, deconstructAll: deconstructAll, combineAll: combineAll,

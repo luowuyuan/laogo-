@@ -97,7 +97,7 @@ var HELP_LIST = [
  },
  {
   "t": "装备",
-  "d": "武器→武、铠甲→智、马→统，另三件还加士兵生命。强化只吃强化石（无上限）；增幅只吃增幅石（每重全属性 +8%，无上限）；紫装起带词条；宝石孔随品质 白0/绿1/蓝1/紫2/橙2/红3；同武将同品质三件套 → 全军 攻/防/血 +1%×品质。背包【一键分解】拆未穿戴 ≤蓝装，【一键合成】把 3 件同部位同品质合成高一色。"
+  "d": "武器→武、铠甲→智、马→统，另三件还加士兵生命。强化只吃强化石（无上限；每级加成随品质升：白 5% / 绿 6% / 蓝 7% / 紫 8% / 橙 10% / 红 12%）；增幅只吃增幅石（每重全属性 +8%，无上限）；紫装起带词条；宝石孔随品质 白0/绿1/蓝1/紫2/橙2/红3；同武将同品质三件套 → 全军 攻/防/血 +1%×品质。背包【一键分解】拆未穿戴 ≤蓝装，【一键合成】把 3 件同部位同品质合成高一色。"
  },
  {
   "t": "宝石",
@@ -255,7 +255,7 @@ function vm_gen(){
       wu: fmt(E.genWu(S, g)), zhi: fmt(E.genZhi(S, g)), tong: fmt(E.genTong(S, g)), capacity: fmt(capG), exp: fmt(g.exp), expNeed: fmt(E.genExpNeed(g.lv)), luck: g.btLuck || 0,
       canBt: h.ok, btReason: h.reason || '', btRate: Math.round(Math.min(1, 0.55 + (g.btLuck || 0) / 100) * 100), btCost: fmt(2000 * (bt + 1)),
       pojun: S.items.pojun || 0, bingshu: S.items.bingshu || 0, yishu: S.items.yishu || 0, jingyan: S.items.jingyan || 0, xisui: S.items.xisui || 0,
-      med: (g.med || 0), medPct: Math.min(55, (g.med || 0)),
+      med: (g.med || 0), medMax: E.MED_MAX || 55, medFull: (g.med || 0) >= (E.MED_MAX || 55), medPct: Math.min(E.MED_MAX || 55, (g.med || 0)),
       re: g.re || 0, reMult: E.rebirthMultText(g.re || 0), reCost: fmt(E.rebirthCost(S, g)), canRe: rc.ok, reReason: rc.ok ? '' : rc.reason,
       teamTxt: teamTxt,
       setTxt: setQ >= 2 ? ('套装 · ' + E.EQUIP_Q[setQ].name + ' 3/3（全军 攻/防/血 +' + setQ + '%）') : '',
