@@ -1,0 +1,29 @@
+/* 网页正式版外壳（与小程序同一套 WXML/WXSS/页面逻辑，经 wx-web 运行时渲染到浏览器）
+   小程序 750rpx = 屏宽；网页端把 rpx 统一换算成 --u = 屏宽/750，桌面端限宽 430px 居中，手机端满屏。 */
+:root { --u: calc(min(100vw, 430px) * 0.0013333333); }
+html, body { margin: 0; padding: 0; background: #e9e2d2; color: #26241f; height: 100%; overflow: hidden; }
+body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace; }
+#app { position: relative; max-width: 430px; height: 100vh; height: 100dvh; margin: 0 auto; background: #f3eee1; overflow: hidden; box-shadow: 0 0 24px rgba(60, 40, 10, .18); }
+#app .wrap { height: 100%; }
+/* scroll-view → div[data-scroll] */
+[data-scroll] { overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+[data-scroll]::-webkit-scrollbar { width: 4px; }
+[data-scroll]::-webkit-scrollbar-thumb { background: rgba(90, 80, 60, .35); border-radius: 2px; }
+/* 整屏战斗浮层在桌面端也只在 430 列内覆盖 */
+.battle-ov { left: 50% !important; right: auto !important; width: 100%; max-width: 430px; transform: translateX(-50%); }
+.bcanvas { display: block; touch-action: manipulation; }
+#app input.ipt { outline: none; font-family: inherit; }
+/* 被点击的 .btn / 可点卡片给一点触感 */
+.btn, .chip, .tab, .sub, .nat, .plot, .bcellx { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.btn:active, .chip:active, .sub:active { filter: brightness(.9); }
+
+/* toast / modal（wx.showToast / wx.showModal 的网页实现） */
+.wx-toast { position: fixed; left: 50%; bottom: 14%; transform: translateX(-50%); background: rgba(31, 29, 25, .92); color: #f6f1e4; padding: calc(var(--u) * 14) calc(var(--u) * 24); font-size: calc(var(--u) * 24); border-radius: calc(var(--u) * 8); z-index: 1000; max-width: 80vw; text-align: center; pointer-events: none; opacity: 0; transition: opacity .18s; }
+.wx-toast.on { opacity: 1; }
+.wx-mask { position: fixed; inset: 0; background: rgba(20, 16, 10, .45); z-index: 1001; display: flex; align-items: center; justify-content: center; }
+.wx-modal { width: calc(var(--u) * 580); max-width: 86vw; background: #f6f1e4; border: calc(var(--u) * 2) solid #26241f; box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0, 0, 0, .3); padding: calc(var(--u) * 26) calc(var(--u) * 24) calc(var(--u) * 20); box-sizing: border-box; }
+.wx-modal .t { font-size: calc(var(--u) * 30); font-weight: 700; border-left: calc(var(--u) * 8) solid #a8342a; padding-left: calc(var(--u) * 12); margin-bottom: calc(var(--u) * 14); }
+.wx-modal .c { font-size: calc(var(--u) * 25); line-height: 1.6; color: #3a362e; white-space: pre-wrap; word-break: break-word; }
+.wx-modal .ops2 { display: flex; gap: calc(var(--u) * 16); justify-content: flex-end; margin-top: calc(var(--u) * 24); }
+.wx-modal .b2 { border: calc(var(--u) * 2) solid #26241f; padding: calc(var(--u) * 10) calc(var(--u) * 30); font-size: calc(var(--u) * 25); background: transparent; color: #26241f; font-family: inherit; cursor: pointer; }
+.wx-modal .b2.ok { border-color: #2f6b45; color: #2f6b45; font-weight: 700; }
