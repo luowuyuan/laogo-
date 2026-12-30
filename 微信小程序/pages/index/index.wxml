@@ -61,6 +61,9 @@
       <view class="h3">有 {{battlePending}} 场战斗待打</view>
       <view class="ops"><view class="btn acc" data-act="tobattle" bindtap="onTap">回到战场</view></view>
     </view>
+
+    <scroll-view class="main" scroll-y enable-flex>
+
     <view wx:if="{{helpOpen}}" class="panel">
       <view class="h2">帮助 · 玩法速查</view>
       <view wx:for="{{help.list}}" wx:key="t" class="rowline"><view class="grow"><view><text class="nm">{{item.t}}</text></view><view class="small">{{item.d}}</view></view></view>
@@ -72,8 +75,6 @@
         </view>
       </block>
     </view>
-
-    <scroll-view class="main" scroll-y enable-flex>
 
       <!-- ============ 封地 ============ -->
       <block wx:if="{{tab === 'fief' && fief}}">

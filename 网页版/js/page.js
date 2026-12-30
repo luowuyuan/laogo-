@@ -13,6 +13,7 @@ var FLAVOR = { '魏': '中原许昌 · 上将如云', '蜀汉': '益州成都 ·
 var S = null;
 var startName = '', startNation = '汉';
 var lastKey = '';
+var lastTab = 'fief', startedSent = false;
 var autosaveAt = 0;
 var battle = null;          // {V, ctx, canvas, dpr, scale, timer, finished, logs:[], meta}
 var tickTimer = null;
@@ -574,8 +575,11 @@ window.Page({
   onUnload: function(){ if(tickTimer) clearInterval(tickTimer); if(battle) this.stopBattleLoop(); },
 
   refresh: function(){
-    if(!S){ this.setData({ started: false, start: vmStart() }); return; }
-    var patch = { started: true, res: vmRes(S), tab: S.tab, helpOpen: helpOpen, help: { list: HELP_LIST }, cheatOpen: cheatOpen, cheat: { list: (E.CHEAT_LIST || []) }, battlePending: (S.battleQueue || []).length };
+    if(!S){ startedSent = false; lastTab = 'fief'; this.setData({ started: false, tab: 'fief', start: vmStart() }); return; }
+    var patch = { res: vmRes(S), helpOpen: helpOpen, cheatOpen: cheatOpen, battlePending: (S.battleQueue || []).length };
+    if(!startedSent){ patch.started = true; startedSent = true; }
+    if(S.tab !== lastTab){ patch.tab = S.tab; lastTab = S.tab; }   // v5.36：只在切换时重发 tab，网页端不再每 tick 把列表滚回顶部
+    if(helpOpen){ patch.help = { list: HELP_LIST }; if(cheatOpen) patch.cheat = { list: (E.CHEAT_LIST || []) }; }   // v5.36：只在打开时才塞大数组，避免每 tick 重渲染导致网页版滚动被复位
     try{ patch[S.tab] = VM[S.tab](); }catch(err){
       console.error('[VM]' + S.tab + ' 渲染出错', err);
       patch[S.tab] = null;
