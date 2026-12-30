@@ -1273,7 +1273,7 @@
 
     var n = Math.min(5, 1 + Math.floor(wave / 4));
 
-    var total = 200 * Math.pow(1.25, wave - 1);
+    var total = 200 * Math.pow(1.3, wave - 1);   // v5.35：每波 ×1.3（更陡，30 波需真本事）
 
     var per = Math.max(1, Math.round(total / n));
 
@@ -1353,7 +1353,7 @@
 
       wave = w; killed += defTotal;
 
-      copper += Math.round(defTotal * 3.2); food += Math.round(defTotal * 4.8); gold += Math.max(1, Math.round(defTotal * 0.01));   // v5.25 收益上调
+      copper += 200 + 150 * w; food += 300 + 220 * w; gold += 5 + 3 * w;   // v5.35：收益按波数线性（不再随兵力指数膨胀）
 
       if(w % 3 === 0) pts += 1;
       if(w % 5 === 0){ S.items.stone_enh = (S.items.stone_enh || 0) + 2; S.items.stone_amp = (S.items.stone_amp || 0) + 1; }
@@ -4226,7 +4226,7 @@
 
     // ================= v5.17 自检：七国之乱（无限本）/ 周目无限叠加 / 商城下架属性道具 =================
     (function(){
-      chk('v5.17 七国之乱波次：兵力 ×1.25^波、每 3 波升一档兵种', endlessWaveSquads(1)[0].count === 200 && endlessWaveSquads(2)[0].count === 250 && endlessWaveSquads(4)[0].unit !== endlessWaveSquads(1)[0].unit);
+      chk('v5.35 七国之乱波次：兵力 ×1.3^波、每 3 波升一档兵种', endlessWaveSquads(1)[0].count === 200 && endlessWaveSquads(2)[0].count === 260 && endlessWaveSquads(4)[0].unit !== endlessWaveSquads(1)[0].unit);
       var Sz = newGame(T0 + 970000, {name:'v517', nation:'魏'});
       Sz.troops['民兵'] = 5000;
       var gz = Sz.generals[0];
@@ -4320,7 +4320,7 @@
   }
 
   module.exports = {
-    VERSION: '5.34', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.35', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
