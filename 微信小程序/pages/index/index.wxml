@@ -57,6 +57,10 @@
       <view class="tab {{tab === 'exp' ? 'on' : ''}}" data-act="tab" data-v="exp" bindtap="onTap">出征</view>
     </view>
 
+    <view wx:if="{{battlePending}}" class="panel">
+      <view class="h3">有 {{battlePending}} 场战斗待打</view>
+      <view class="ops"><view class="btn acc" data-act="tobattle" bindtap="onTap">回到战场</view></view>
+    </view>
     <view wx:if="{{helpOpen}}" class="panel">
       <view class="h2">帮助 · 玩法速查</view>
       <view wx:for="{{help.list}}" wx:key="t" class="rowline"><view class="grow"><view><text class="nm">{{item.t}}</text></view><view class="small">{{item.d}}</view></view></view>
@@ -319,13 +323,11 @@
         <view class="panel">
           <view class="h2">个人背包 · 装备 {{bag.eqCount}} 件（已穿戴 {{bag.equippedCount}}）</view>
           <view class="small">强化石 ×{{bag.stoneEnh}} ｜ 增幅石 ×{{bag.stoneAmp}} ｜ 铜 {{bag.copper}}</view>
-          <view class="small">强化：+1/次、上限 +15（耗强化石×1+铜）；增幅：上限 {{bag.ampMax}} 重，需强化到 +3/+6/+9/+12/+15（耗增幅石×重数+铜）。装备等级 = 掉落它的黄巾等级（最高 30）。</view>
-          <view class="small">v5.12 套装：同一武将三部位都穿同品质（绿以上）装备 → 全军 攻/防/血 各 +1%×品质（红装套 +6%），当前生效 {{bag.setN}} 套。</view>
           <view class="ops">
-            <view class="btn sm" data-act="deconall" bindtap="onTap">一键分解（未穿戴 ≤蓝）</view>
-            <view class="btn sm acc" data-act="combineall" bindtap="onTap">一键合成（3 件→1 件）</view>
+            <view class="btn sm" data-act="deconall" bindtap="onTap">一键分解</view>
+            <view class="btn sm acc" data-act="combineall" bindtap="onTap">一键合成</view>
           </view>
-          <view wx:if="{{!bag.equips.length}}" class="hint">（还没有装备：去商城买宝箱开，或打黄巾、攻破城池缴获）</view>
+          <view wx:if="{{!bag.equips.length}}" class="hint">（空）</view>
           <view wx:for="{{bag.equips}}" wx:key="id" class="gcard {{item.picking ? 'sel' : ''}}">
             <view>
               <text class="teq q{{item.q}}">{{item.qname}}</text>
@@ -540,6 +542,15 @@
       <block wx:if="{{tab === 'exp' && exp}}">
         <view class="panel">
           <view class="h2">出征</view>
+            <!-- v5.17 七国之乱：无限本 -->
+            <view class="panel">
+              <view class="h3">七国之乱（无限本 · 最佳 {{exp.endless.best}} 波 · 已出征 {{exp.endless.runs}} 次）</view>
+              <view wx:if="{{!exp.endless.armies.length}}" class="hint">（先去【出征】新建一支队伍）</view>
+              <view wx:for="{{exp.endless.armies}}" wx:key="id" class="rowline">
+                <view class="grow"><view><text class="nm">{{item.name}}</text> <text class="small">{{item.n}} 格</text></view><view wx:if="{{!item.can}}" class="small">{{item.reason}}</view></view>
+                <view class="btn sm {{item.can ? 'acc' : 'dis'}}" data-act="endless" data-v="{{item.id}}" bindtap="onTap">杀入七国之乱</view>
+              </view>
+            </view>
           <view class="h3">出征即开战（无行军耗时）</view>
           <view wx:if="{{exp.pendingBattle}}" class="opbox">
             <view class="small">有 {{exp.pendingBattle}} 场战斗已抵达、还没打完（比如中途退出了页面）。</view>
@@ -682,15 +693,6 @@
               </view>
             </block>
 
-            <!-- v5.17 七国之乱：无限本 -->
-            <view class="panel">
-              <view class="h3">七国之乱（无限本 · 最佳 {{exp.endless.best}} 波 · 已出征 {{exp.endless.runs}} 次）</view>
-              <view wx:if="{{!exp.endless.armies.length}}" class="hint">（先去【出征】新建一支队伍）</view>
-              <view wx:for="{{exp.endless.armies}}" wx:key="id" class="rowline">
-                <view class="grow"><view><text class="nm">{{item.name}}</text> <text class="small">{{item.n}} 格</text></view><view wx:if="{{!item.can}}" class="small">{{item.reason}}</view></view>
-                <view class="btn sm {{item.can ? 'acc' : 'dis'}}" data-act="endless" data-v="{{item.id}}" bindtap="onTap">杀入七国之乱</view>
-              </view>
-            </view>
           </block>
         </view>
 

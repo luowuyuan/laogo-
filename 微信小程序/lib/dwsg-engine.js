@@ -930,19 +930,21 @@
 
     (S.generals || []).forEach(function(g){ if(g.state === 'march' && !ids[g.id]){ g.state = 'idle'; n++; } });
 
-    var before = (S.battleQueue || []).length;
+    var before = (S.battleQueue || []).length, refund = 0;
 
     S.battleQueue = (S.battleQueue || []).filter(function(e){
 
-      return (e.squads || []).some(function(sq){ var g = sq.gid ? genById(S, sq.gid) : null; return g && g.state === 'march'; });
+      var okSquad = (e.squads || []).some(function(sq){ var g = sq.gid ? genById(S, sq.gid) : null; return g && g.state === 'march'; });
+      if(!okSquad){ (e.squads || []).forEach(function(sq){ S.troops[sq.unit] = (S.troops[sq.unit] || 0) + (sq.count || 0); refund += (sq.count || 0); }); }   // v5.27：清理异常战斗时把兵退回兵池
+      return okSquad;
 
     });
 
     var dropped = before - S.battleQueue.length;
 
-    if(n || dropped) pushLog(S, '【修复】放出 ' + n + ' 名卡在出征状态的武将' + (dropped ? ('，清理 ' + dropped + ' 场异常战斗') : ''), 'l-sys');
+    if(n || dropped) pushLog(S, '【修复】放出 ' + n + ' 名卡在出征状态的武将' + (dropped ? ('，清理 ' + dropped + ' 场异常战斗并退回 ' + fmt(refund) + ' 兵') : ''), 'l-sys');
 
-    return {ok: n > 0 || dropped > 0, n: n, dropped: dropped};
+    return {ok: n > 0 || dropped > 0, n: n, dropped: dropped, refund: refund};
 
   }
 
@@ -1288,8 +1290,10 @@
     });
 
     var wave = 0, killed = 0, copper = 0, food = 0, gold = 0, pts = 0, mj = 0, reds = [];
+    var tStart = Date.now();
 
     while(wave < ENDLESS_MAX_WAVES){
+      if(Date.now() - tStart > 1200) break;   // v5.27：单次最多算 1.2 秒，避免卡界面（可再次出征续打）
 
       var alive = pool.filter(function(x){ return x.count > 0; });
 
@@ -4266,7 +4270,7 @@
   }
 
   module.exports = {
-    VERSION: '5.26', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.27', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,

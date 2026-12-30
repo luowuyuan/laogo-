@@ -573,7 +573,7 @@ window.Page({
 
   refresh: function(){
     if(!S){ this.setData({ started: false, start: vmStart() }); return; }
-    var patch = { started: true, res: vmRes(S), tab: S.tab, helpOpen: helpOpen, help: { list: HELP_LIST } };
+    var patch = { started: true, res: vmRes(S), tab: S.tab, helpOpen: helpOpen, help: { list: HELP_LIST }, battlePending: (S.battleQueue || []).length };
     patch[S.tab] = VM[S.tab]();
     this.setData(patch);
     lastKey = structKey(S);
