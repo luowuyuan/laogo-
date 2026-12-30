@@ -2805,7 +2805,7 @@
   var PGEN = {'步':{name:'都尉甲', wu:82, zhi:78}, '弓':{name:'都尉乙', wu:92, zhi:62}, '骑':{name:'都尉丙', wu:90, zhi:64}, '车':{name:'都尉丁', wu:84, zhi:70}};
   function playerGen(S, unit){
     var t = UNITS[unit].type, p = PGEN[t], lv = 20 + (rulerLevel(S) - 1) * 5, b = 10 + (rulerLevel(S) - 1) * 6;
-    return {name:p.name, cls: (t === '车' ? '勇' : t), wu:p.wu + b, zhi:p.zhi + b, lv:lv, growth:0};
+    return {name:p.name, cls: (t === '车' ? '勇' : t), wu:p.wu + b, zhi:p.zhi + b, tong: Math.round((p.wu + p.zhi) / 2) + b, lv:lv, growth:0};
   }
 
   /* ================= 世界：开封（v5.5：取消开封地——只有主城一处封地，此函数仅保留返回原因，不再新增封地） ================= */
@@ -2891,7 +2891,7 @@
   /* ================= 战斗准备 / 结算 ================= */
   function genSpecFor(S, s){
     var g = s.gid ? genById(S, s.gid) : null;
-    return g ? {name:g.name, cls:g.cls, wu:genWu(S, g), zhi:genZhi(S, g), lv:g.lv, growth:g.growth || 0} : playerGen(S, s.unit);
+    return g ? {name:g.name, cls:g.cls, wu:genWu(S, g), zhi:genZhi(S, g), tong:genTong(S, g), lv:g.lv, growth:g.growth || 0} : playerGen(S, s.unit);
   }
   function prepBattle(S, exp){
     var defSpec, title, cityId = exp.cityId, bandit = null, city = null, res = null;
@@ -4321,7 +4321,7 @@
   }
 
   window.GameEngine = {
-    VERSION: '5.36', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.37', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
