@@ -324,6 +324,7 @@ function vm_bag(){
     equips.forEach(function(x){ if(!x.equipped){ var k = x.slot + '_' + x.q; (grp[k] = grp[k] || []).push(x); } });
     Object.keys(grp).forEach(function(k){
       if(grp[k].length < 3) return;
+      if((grp[k][0].q || 1) >= 6) return;   // v5.34：红色已是最高品质，不再显示合成（E.EQUIP_Q[7] 不存在，之前会崩）
       var arr = grp[k].slice().sort(function(a, b){ return a.lv - b.lv; });
       arr[0].canCombine = true;
       arr[0].combineBtn = '合成 3→1（' + E.EQUIP_Q[arr[0].q + 1].name + '）';
