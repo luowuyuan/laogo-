@@ -158,7 +158,7 @@
           <view class="h2">兵种阵法</view>
           <view wx:for="{{barrack.tactics}}" wx:key="arm" class="rowline">
             <view class="grow">
-              <view><text class="nm">{{item.name}}阵法</text> <text class="tag">Lv{{item.lv}}/{{item.max}}</text></view>
+              <view><text class="nm">{{item.name}}阵法</text> <text class="tag">Lv{{item.lv}}</text></view>
               <view class="small">{{item.eff}} · {{item.costText}}</view>
               <view wx:if="{{!item.can}}" class="small">{{item.reason}}</view>
             </view>
@@ -262,7 +262,7 @@
             <view class="small">装备：<text wx:for="{{item.equips}}" wx:for-item="eq" wx:key="slot" class="{{eq.has ? 'eqon' : ''}}">{{eq.label}} {{eq.text}}　</text></view>
             <view class="ops">
               <view class="btn sm au {{item.canRe ? '' : 'dis'}}" data-act="rebirth" data-v="{{item.id}}" bindtap="onTap">转生（{{item.reCost}}金）</view>
-              <text class="small">等级重置Lv1 · 属性动态 ×1.5^转生次数（最高 ×3.375） · 黄金 500/1500/4500 · 最多 3 次{{item.canRe ? '' : ' · ' + item.reReason}}</text>
+              <text class="small">等级重置 Lv1 · 属性动态 ×1.5^转生次数（无上限）{{item.canRe ? '' : ' · ' + item.reReason}}</text>
             </view>
             <view class="ops">
               <view class="btn sm {{item.canBt ? '' : 'dis'}}" data-act="bt" data-v="{{item.id}}" bindtap="onTap">突破{{item.bt + 1}}阶（{{item.btRate}}%）</view>
@@ -519,7 +519,7 @@
           <view class="small">{{map.nat.hint}}</view>
           <view wx:for="{{map.nat.list}}" wx:key="id" class="rowline">
             <view class="grow">
-              <view><text class="nm">{{item.name}}</text> <text class="tag">Lv{{item.lv}}/{{item.max}}</text></view>
+              <view><text class="nm">{{item.name}}</text> <text class="tag">Lv{{item.lv}}</text></view>
               <view class="small">{{item.desc}}</view>
               <view wx:if="{{!item.can && !item.maxed}}" class="small">{{item.reason}}</view>
             </view>

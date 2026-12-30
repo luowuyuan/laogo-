@@ -357,7 +357,7 @@ function vm_shop(){
       use: (k === 'xianling' || k === 'gaoxian' || k === 'huangbang'), hint: (k === 'pojun') ? '武将页突破用' : '武将页使用' });
   });
   return { gold: fmt(S.gold), items: items, inv: inv,
-    buffText: '当前增益：演武令 ' + (S.buffs.yanwu || 0) + ' 重（统兵 +' + (5 * (S.buffs.yanwu || 0)) + '%）｜ 强兵令 ' + (S.buffs.qiangbing || 0) + ' 重（攻防 +' + (4 * (S.buffs.qiangbing || 0)) + '%）｜ 将印 ' + (S.buffs.jiangyin || 0) + ' 枚（武将上限 +' + (S.buffs.jiangyin || 0) + '）' };
+    buffText: '当前增益：演武令 ' + (S.buffs.yanwu || 0) + ' 重（统兵 +' + (5 * (S.buffs.yanwu || 0)) + '%）｜ 强兵令 ' + (S.buffs.qiangbing || 0) + ' 重（攻防 +' + (4 * (S.buffs.qiangbing || 0)) + '%）' };
 }
 function vm_map(){
   var mn = S.mapNation || myNation();
@@ -422,7 +422,7 @@ function vm_map(){
       taxText: mineS && txI ? ('本次可征：铜 +' + fmt(txI.copper) + ' 粮 +' + fmt(txI.food) + ' ｜ ' + (txI.ready ? '可征收' : ('冷却 ' + Math.ceil(txI.left / 60000) + ' 分'))) : '',
       taxReady: !!(txI && txI.ready),
       dev: E.cityDevOf(S, sc.c), devMax: E.CITY_DEV_MAX,
-      devText: mineS ? ('城建 Lv' + E.cityDevOf(S, sc.c) + '/' + E.CITY_DEV_MAX + '（基础税率 +' + Math.round(E.cityDevOf(S, sc.c) * E.CITY_DEV_STEP * 100) + '%）') : '',
+      devText: mineS ? ('城建 Lv' + E.cityDevOf(S, sc.c) + '（基础税率 +' + Math.round(E.cityDevOf(S, sc.c) * E.CITY_DEV_STEP * 100) + '%）') : '',
       devCan: mineS && E.canDevCity(S, sc.c).ok, devReason: mineS ? (E.canDevCity(S, sc.c).reason || '') : '',
       devCostText: mineS ? ('铜 ' + fmt(E.cityDevCost(S, sc.c).copper) + ' · 粮 ' + fmt(E.cityDevCost(S, sc.c).food)) : '',
       govOpts: mineS ? S.generals.filter(function(g){ return g.state !== 'march' && !E.govCityOf(S, g.id); }).slice(0, 12).map(function(g){ return { id: g.id, name: clsName(g) + '·' + g.name + ' 成长' + g.growth }; }) : [],
