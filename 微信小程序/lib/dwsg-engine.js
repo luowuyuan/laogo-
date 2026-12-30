@@ -949,9 +949,9 @@
   }
 
   /* ================= v5.30 收益随「已剿最高黄巾等级」成长 =================
-     lootScale = 1 + 0.3 × (最高已剿黄巾等级 − 1)：Lv1 → ×1、Lv10 → ×3.7、Lv30 → ×9.7（上限 30 级）。
+     lootScale = 最高已剿黄巾等级：Lv1 → ×1、Lv10 → ×10、Lv30 → ×30（上限 30 级）。
      城池征收与资源点总储量都乘这个系数（城主成长、城建税率另算）。 */
-  function lootScale(S){ var b = Math.max(1, Math.min(BANDIT_LV_MAX, S.banditBest || 1)); return +(1 + 0.3 * (b - 1)).toFixed(4); }
+  function lootScale(S){ return Math.max(1, Math.min(BANDIT_LV_MAX, S.banditBest || 1)); }   // v5.31：直接用最高黄巾等级当倍率（Lv1 ×1 → Lv30 ×30）
 
   /* ================= v5.26 城池养成（城建等级 → 提高基础税率） =================
 
@@ -4278,20 +4278,20 @@
     // ================= v5.30 自检：征收 / 资源点随最高黄巾等级成长 =================
     (function(){
       var Sl = newGame(T0 + 1020000, {name:'v530', nation:'魏'});
-      chk('v5.30 lootScale：未剿黄巾 ×1、Lv10 ×3.7、Lv30 ×9.7', lootScale(Sl) === 1 && lootScale({banditBest:10}) === 3.7 && lootScale({banditBest:30}) === 9.7);
+      chk('v5.31 lootScale = 最高黄巾等级：未剿 ×1、Lv10 ×10、Lv30 ×30', lootScale(Sl) === 1 && lootScale({banditBest:10}) === 10 && lootScale({banditBest:30}) === 30);
       var cidL = cityIdOf('魏', 3);
       var tA = taxYield(Sl, cidL).copper;
       Sl.banditBest = 30;
       var tB = taxYield(Sl, cidL).copper;
-      chk('v5.30 征收随最高黄巾等级放大（Lv1 → Lv30 约 ×9.7）', Math.abs(tB / tA - 9.7) < 0.05);
+      chk('v5.31 征收随最高黄巾等级放大（Lv1 → Lv30 约 ×30）', Math.abs(tB / tA - 30) < 0.1);
       var pr = Sl.resources[0]; pr.type = 'copper'; pr.lv = 1; pr.owner = '我'; pr.scale = lootScale(Sl); pr.remain = Math.round(resYield('copper', 1) * pr.scale); pr.expireAt = (Sl.lastTick || 0) + RES_HOLD_MS;
-      chk('v5.30 资源点按占领时的系数算收益（Lv30 → 每秒 12000×9.7/3600）', Math.abs(resPerSec(pr) - 12000 * 9.7 / 3600) < 1e-6);
+      chk('v5.31 资源点按占领时的系数算收益（Lv30 → 每秒 12000×30/3600）', Math.abs(resPerSec(pr) - 12000 * 30 / 3600) < 1e-6);
     })();
     return errs;
   }
 
   module.exports = {
-    VERSION: '5.30', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.31', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
