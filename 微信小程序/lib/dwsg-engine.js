@@ -185,11 +185,11 @@
   // v5.8 资源点：5 类 × 40 坑；每秒产出 = 等级 × per（下调到合理量级）
   // v5.18：资源点改为「占领 1 小时内的总储量」制（挖完即枯竭，重归黄巾换新矿）
   var RES_TYPES = {
-    food:      {name:'粮田',     ch:'粮',     total:240000},
-    copper:    {name:'铜矿',     ch:'铜',     total:120000},
-    stone_enh: {name:'强化石矿', ch:'强化石', total:240},
-    stone_amp: {name:'增幅石矿', ch:'增幅石', total:80},
-    gold:      {name:'金矿',     ch:'黄金',   total:60}
+    food: {name:'粮田', ch:'粮', total:24000},
+    copper: {name:'铜矿', ch:'铜', total:12000},
+    stone_enh: {name:'强化石矿', ch:'强化石', total:24},
+    stone_amp: {name:'增幅石矿', ch:'增幅石', total:8},
+    gold: {name:'金矿', ch:'黄金', total:6},
   };
   var RES_ORDER = ['food','copper','stone_enh','stone_amp','gold'];
   var RES_N = 40;                    // 资源点坑位 40 个
@@ -282,7 +282,7 @@
       famousTaken: {}, famousPending: [],
       expeditions: [], battleQueue: [], lastOutcome: null, logs: [],
       tab: 'fief', expTab: 'bandit', cityPage: 0, resPage: 0, sel: 0, mapSel: home, mapPage: 0, mapNation: nation, cityNation: null,
-      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null, gems: {}, tactic: {inf:0, arc:0, cav:0, cha:0}, siegeLv: 0, equipDex: {}, nat: {}, natPts: 0, titles: {}, taxN: 0, quests: null, lastSeenAt: 0,
+      exp: null, formation: [], armies: [], armySeq: 1, expSeq: 1, genSeq: 1, generals: [], captives: [], equips: [], equipSeq: 1, bagSel: null, gems: {}, tactic: {inf:0, arc:0, cav:0, cha:0}, siegeLv: 0, equipDex: {}, nat: {}, natPts: 0, titles: {}, taxN: 0, quests: null, lastSeenAt: 0, banditBest: 1,
       tavern: {list: [], cdUntil: 0},
       cycle: 1, emperor: {won: false, at: 0, cycle: 1}, stats: {wins: 0, losses: 0}
     };
@@ -948,7 +948,12 @@
 
   }
 
-  /* ================= v5.22 城池养成（城建等级 → 提高基础税率） =================
+  /* ================= v5.30 收益随「已剿最高黄巾等级」成长 =================
+     lootScale = 1 + 0.3 × (最高已剿黄巾等级 − 1)：Lv1 → ×1、Lv10 → ×3.7、Lv30 → ×9.7（上限 30 级）。
+     城池征收与资源点总储量都乘这个系数（城主成长、城建税率另算）。 */
+  function lootScale(S){ var b = Math.max(1, Math.min(BANDIT_LV_MAX, S.banditBest || 1)); return +(1 + 0.3 * (b - 1)).toFixed(4); }
+
+  /* ================= v5.26 城池养成（城建等级 → 提高基础税率） =================
 
      己方城池可花 铜 + 粮 升级城建（上限 30 级，费用每级 ×1.5）：每级 基础税率 +10%，
 
@@ -1601,15 +1606,15 @@
 
   var CITY_TAX = {
 
-    '小城': {copper:3000, food:1500},
+    '小城': {copper:300,  food:150},
 
-    '县城': {copper:5000, food:2500},
+    '县城': {copper:500,  food:250},
 
-    '郡城': {copper:9000, food:4500},
+    '郡城': {copper:900,  food:450},
 
-    '州城': {copper:16000, food:8000},
+    '州城': {copper:1600,  food:800},
 
-    '都城': {copper:30000, food:15000},
+    '都城': {copper:3000,  food:1500},
 
   };
 
@@ -1624,7 +1629,7 @@
     var base = cityTaxBase(cityId), g = govOf(S, cityId);
 
     var dev = cityDevOf(S, cityId), devMult = 1 + dev * CITY_DEV_STEP;   // v5.22 城建：每级基础税率 +10%
-    var mult = (g ? (1 + (g.growth || 0) / 100) : 0.5) * devMult;   // v5.20：按成长算，成长 57 → ×1.57
+    var mult = (g ? (1 + (g.growth || 0) / 100) : 0.5) * devMult * lootScale(S);   // v5.20 按成长 · v5.22 城建 · v5.30 按最高黄巾等级
 
     return {copper: Math.round(base.copper * mult), food: Math.round(base.food * mult), mult: mult, gov: g, dev: dev};
 
@@ -2710,7 +2715,7 @@
     return list;
   }
   function rerollResource(S, p){
-    p.type = rollResType(S); p.lv = rollResLv(S); p.owner = '黄巾'; p.expireAt = 0; p.takenAt = 0; p.remain = 0;
+    p.type = rollResType(S); p.lv = rollResLv(S); p.owner = '黄巾'; p.expireAt = 0; p.takenAt = 0; p.remain = 0; p.scale = 1;
     return p;
   }
   // 占领满 1 小时：重归黄巾，并随机换上新的类别与等级（可再被夺取）
@@ -2721,11 +2726,11 @@
   }
   function resourceById(S, id){ for(var i = 0; i < S.resources.length; i++) if(S.resources[i].id === id) return S.resources[i]; return null; }
   function resYield(type, lv){ return RES_TYPES[type] ? lv * RES_TYPES[type].total : 0; }   // v5.18：该点 1 小时总储量（等级 × 单级储量）
-  function resPerSec0(type, lv){ return resYield(type, lv) / (RES_HOLD_MS / 1000); }        // 储量的均摊每秒 (总储量 / 3600)
+  function resPerSec0(type, lv, scale){ return resYield(type, lv) * (scale || 1) / (RES_HOLD_MS / 1000); }        // 储量的均摊每秒 (总储量 × 系数 / 3600)
   function resPerSec(p){
     if(!p || p.owner !== '我') return 0;
     if(p.remain !== undefined && p.remain <= 0) return 0;
-    return resPerSec0(p.type, p.lv);
+    return resPerSec0(p.type, p.lv, p.scale);
   }
   // 资源点独立每秒收益：每个已占点各自计时、各自计入（粮 / 铜 / 强化石 / 增幅石 / 黄金）
   function resPointRates(S){
@@ -3023,6 +3028,7 @@
         var dropTxt = banditLootDrop(S, L, !!cell.loot);
         if(dropTxt) settle.push(dropTxt);
         cleared = true; S.banditKills = (S.banditKills || 0) + 1;
+        S.banditBest = Math.max(S.banditBest || 1, L || 1);   // v5.30：记录已剿最高黄巾等级
         bumpQuest(S, 'kill', 1);   // v5.15 每日委托
         var nc = respawnBandit(S, idx);
         settle.push('黄巾溃散，' + banditLabel(idx) + ' 又聚起一股' + nc.lv + ' 级流寇' + (nc.loot ? '（◆携宝）' : '') + '。');
@@ -3037,6 +3043,7 @@
         S.items.stone_enh = (S.items.stone_enh || 0) + 2;
         S.items.stone_amp = (S.items.stone_amp || 0) + 1;
         S.bossKills = (S.bossKills || 0) + 1;
+        S.banditBest = Math.max(S.banditBest || 1, BANDIT_LV_MAX);   // 天公营 = 30 级
         bumpQuest(S, 'boss', 1);   // v5.15 每日委托
         var bgem = rollGem(S, rnd(S) < 0.35 ? 5 : 4);
         settle.push('★★ 天公营溃散！缴获 【' + equipLabel(beq) + '】、装备 【' + equipLabel(beq2) + '】、宝石 ' + gemName(bgem) + '、黄金 +' + fmt(bgold) + '、强化石×2、增幅石×1（累计讨伐 ' + S.bossKills + ' 次）');
@@ -3045,7 +3052,7 @@
       } else if(kind === 'resource'){
         var p = resourceById(S, ctx.targetId);
         var nowT = S.lastTick || Date.now();
-        if(p){ p.owner = '我'; p.takenAt = nowT; p.expireAt = nowT + RES_HOLD_MS; p.remain = resYield(p.type, p.lv); }
+        if(p){ p.owner = '我'; p.takenAt = nowT; p.expireAt = nowT + RES_HOLD_MS; p.scale = lootScale(S); p.remain = Math.round(resYield(p.type, p.lv) * p.scale); }
         cleared = true;
         var rty = RES_TYPES[p.type], rps = resPerSec(p);
         settle.push('★ 占领 ' + CITY_MAP[p.city].n + ' 郊 ' + rty.name + ' Lv' + p.lv + '：' + rty.ch + ' +' + fmt(rps) + '/秒，持续 1 小时（到期重归黄巾，随机另换新矿）');
@@ -3136,8 +3143,8 @@
     (S.resources || []).forEach(function(p){
       if(p.owner !== '我') return;
       if(p.expireAt && now >= p.expireAt){ expireResource(S, p); return; }
-      if(p.remain === undefined) p.remain = resYield(p.type, p.lv);
-      p.remain = Math.max(0, p.remain - resPerSec0(p.type, p.lv) * dt);
+      if(p.remain === undefined){ p.scale = p.scale || lootScale(S); p.remain = Math.round(resYield(p.type, p.lv) * p.scale); }
+      p.remain = Math.max(0, p.remain - resPerSec0(p.type, p.lv, p.scale) * dt);
       if(p.remain <= 0){ var oTy = RES_TYPES[p.type].name; expireResource(S, p); pushLog(S, '【资源点】' + CITY_MAP[p.city].n + ' 郊 ' + oTy + ' 已采尽，重归黄巾，另换新矿 → ' + RES_TYPES[p.type].name + ' Lv' + p.lv, 'l-sys'); }
     });
     if(!S.battleQueue) S.battleQueue = [];
@@ -3259,6 +3266,7 @@
       S.nat = S.nat || {}; S.natPts = S.natPts || 0;   // v5.13 国策
       S.titles = S.titles || {}; S.taxN = S.taxN || 0;   // v5.14 称号
       S.endlessBest = S.endlessBest || 0; S.endlessRuns = S.endlessRuns || 0;   // v5.17 七国之乱
+      S.banditBest = Math.max(1, Math.min(BANDIT_LV_MAX, S.banditBest || 1));   // v5.30 已剿最高黄巾等级
       Object.keys(S.cityState).forEach(function(cid){ var cd = S.cityState[cid]; if(cd && !(cd.dev >= 0)) cd.dev = 0; if(cd && cd.dev > CITY_DEV_MAX) cd.dev = CITY_DEV_MAX; });   // v5.22 城建等级
       S.lastSeenAt = S.lastSeenAt || S.lastTick || 0;     // v5.15 离线收益
       NAT_POLICIES.forEach(function(p){ S.nat[p.id] = Math.max(0, Math.min(NAT_MAX, S.nat[p.id] || 0)); });
@@ -3706,8 +3714,8 @@
     chk('存读档保留部队、装备与上限加成（v5.8：将印 50 读档裁到 20）', !!S3 && S3.armies.length === S.armies.length && S3.armies[0].squads.length === 2 && S3.buffs.jiangyin === 20 && S3.equips.length === S.equips.length && !!S3.generals[0].equip);
     // ================= v5.3 资源点 / 黄巾指数 / 统一战利品 自检 =================
     // 资源点：5 类倍率（每秒 = 等级 × 倍率）
-    chk('v5.26 资源点单级总储量（再 ×10）：铜 120000 / 粮 240000 / 强化石 240 / 增幅石 80 / 黄金 60', RES_TYPES.copper.total === 120000 && RES_TYPES.food.total === 240000 && RES_TYPES.stone_enh.total === 240 && RES_TYPES.stone_amp.total === 80 && RES_TYPES.gold.total === 60 && RES_ORDER.length === 5 && RES_N === 40 && RES_HOLD_MS === 3600000);
-    chk('resYield = 等级 × 单级总储量（v5.26 Lv3：铜 360000 / 粮 720000 / 强化石 720 / 增幅石 240 / 黄金 180）', Math.abs(resYield('copper', 3) - 360000) < 1e-9 && Math.abs(resYield('food', 3) - 720000) < 1e-9 && Math.abs(resYield('stone_enh', 3) - 720) < 1e-9 && Math.abs(resYield('stone_amp', 3) - 240) < 1e-9 && Math.abs(resYield('gold', 3) - 180) < 1e-9);
+    chk('v5.30 资源点基准储量（× lootScale 才是实际值）：铜 12000 / 粮 24000 / 强化石 24 / 增幅石 8 / 黄金 6', RES_TYPES.copper.total === 12000 && RES_TYPES.food.total === 24000 && RES_TYPES.stone_enh.total === 24 && RES_TYPES.stone_amp.total === 8 && RES_TYPES.gold.total === 6 && RES_ORDER.length === 5 && RES_N === 40 && RES_HOLD_MS === 3600000);
+    chk('resYield = 等级 × 单级总储量（Lv3：铜 36000 / 粮 72000 / 强化石 72 / 增幅石 24 / 黄金 18；再乘 lootScale）', Math.abs(resYield('copper', 3) - 36000) < 1e-9 && Math.abs(resYield('food', 3) - 72000) < 1e-9 && Math.abs(resYield('stone_enh', 3) - 72) < 1e-9 && Math.abs(resYield('stone_amp', 3) - 24) < 1e-9 && Math.abs(resYield('gold', 3) - 18) < 1e-9);
     // 黄巾：每级指数上升 + 每 3 级跨兵种等级
     chk('黄巾每级兵力指数上升（每队 ×' + BANDIT_GROW + '：Lv1 150 → Lv13 ' + banditSquadCount(13) + '）', banditSquadCount(1) === BANDIT_BASE && banditSquadCount(2) === Math.round(BANDIT_BASE * BANDIT_GROW) && banditSquadCount(13) > 10 * banditSquadCount(1) && banditSquadCount(12) > 5 * banditSquadCount(1));
     (function(){
@@ -3743,12 +3751,12 @@
       rd.type = 'food'; rd.lv = 1; rd.owner = '我'; rd.expireAt = t7 + 3600000;
       tick(S7, t7);                                         // 校准 lastTick（避免 dt 包含前面战斗的 10 秒）
       var pr7 = resPointRates(S7);
-      chk('多个资源点独立每秒收益（v5.26 总量 ×10）', Math.abs(pr7.copper - 240000 / 3600) < 1e-9 && Math.abs(pr7.food - 240000 / 3600) < 1e-9 && Math.abs(pr7.stone_enh - 480 / 3600) < 1e-9 && pr7.stone_amp === 0 && Math.abs(pr7.gold - 180 / 3600) < 1e-9);
+      chk('多个资源点独立每秒收益（v5.30：基准值 × lootScale）', Math.abs(pr7.copper - 24000 / 3600) < 1e-9 && Math.abs(pr7.food - 24000 / 3600) < 1e-9 && Math.abs(pr7.stone_enh - 48 / 3600) < 1e-9 && pr7.stone_amp === 0 && Math.abs(pr7.gold - 18 / 3600) < 1e-9);
       var c7 = S7.res.copper, f7 = S7.res.food, e7 = S7.items.stone_enh || 0, g7b = S7.gold, rr7 = rates(S7), a7b = S7.items.stone_amp || 0;
       tick(S7, t7 + 1000);
       chk('tick 1 秒：铜/粮按 rates 增加（v5.18 储量均摊，石/金不再一秒入账）', Math.abs((S7.res.copper - c7) - rr7.copper) < 0.01 && Math.abs((S7.res.food - f7) - rr7.food) < 0.01 && S7.items.stone_enh === e7 && S7.gold === g7b && (S7.items.stone_amp || 0) === a7b);
       tick(S7, rb.expireAt + 500);
-      chk('各点独立到期：强化石矿到点归黄巾 → 强化石收益归零；铜/粮/金矿仍在产出', rb.owner === '黄巾' && resPointRates(S7).stone_enh === 0 && Math.abs(resPointRates(S7).copper - 240000 / 3600) < 1e-9 && Math.abs(resPointRates(S7).gold - 180 / 3600) < 1e-9 && Math.abs(resPointRates(S7).food - 240000 / 3600) < 1e-9);
+      chk('各点独立到期：强化石矿到点归黄巾 → 强化石收益归零；铜/粮/金矿仍在产出', rb.owner === '黄巾' && resPointRates(S7).stone_enh === 0 && Math.abs(resPointRates(S7).copper - 24000 / 3600) < 1e-9 && Math.abs(resPointRates(S7).gold - 18 / 3600) < 1e-9 && Math.abs(resPointRates(S7).food - 24000 / 3600) < 1e-9);
       var acc7 = S7.acc.enh;
       tick(S7, ra.expireAt + 1000);
       chk('其余点到 1 小时后同样到期：重归黄巾并重随类别等级，资源点收益清零', ra.owner === '黄巾' && rc.owner === '黄巾' && rd.owner === '黄巾' && ra.expireAt === 0 && !!RES_TYPES[rc.type] && rc.lv >= 1 && rc.lv <= 5 && resPointRates(S7).copper + resPointRates(S7).gold + resPointRates(S7).food === 0);
@@ -4266,11 +4274,24 @@
       Sr.expeditions = [{id:'x1', kind:'bandit', targetId:0, squads:[{gid: ga2.id, unit:'民兵', count:10}], arriveAt: T0 + 1020000}];
       chk('v5.24 真在出征的武将不被误放', stuckMarchCount(Sr) === 0 && repairMarch(Sr).ok === false && ga2.state === 'march');
     })();
+
+    // ================= v5.30 自检：征收 / 资源点随最高黄巾等级成长 =================
+    (function(){
+      var Sl = newGame(T0 + 1020000, {name:'v530', nation:'魏'});
+      chk('v5.30 lootScale：未剿黄巾 ×1、Lv10 ×3.7、Lv30 ×9.7', lootScale(Sl) === 1 && lootScale({banditBest:10}) === 3.7 && lootScale({banditBest:30}) === 9.7);
+      var cidL = cityIdOf('魏', 3);
+      var tA = taxYield(Sl, cidL).copper;
+      Sl.banditBest = 30;
+      var tB = taxYield(Sl, cidL).copper;
+      chk('v5.30 征收随最高黄巾等级放大（Lv1 → Lv30 约 ×9.7）', Math.abs(tB / tA - 9.7) < 0.05);
+      var pr = Sl.resources[0]; pr.type = 'copper'; pr.lv = 1; pr.owner = '我'; pr.scale = lootScale(Sl); pr.remain = Math.round(resYield('copper', 1) * pr.scale); pr.expireAt = (Sl.lastTick || 0) + RES_HOLD_MS;
+      chk('v5.30 资源点按占领时的系数算收益（Lv30 → 每秒 12000×9.7/3600）', Math.abs(resPerSec(pr) - 12000 * 9.7 / 3600) < 1e-6);
+    })();
     return errs;
   }
 
   module.exports = {
-    VERSION: '5.29', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.30', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
@@ -4335,7 +4356,7 @@
     BANDIT_DROP_ITEMS: BANDIT_DROP_ITEMS, banditDropRolls: banditDropRolls, banditLootDrop: banditLootDrop,
     ENDLESS_MAX_WAVES: ENDLESS_MAX_WAVES, endlessWaveSquads: endlessWaveSquads, endlessArmyOk: endlessArmyOk, runEndless: runEndless,
     CITY_DEV_MAX: CITY_DEV_MAX, CITY_DEV_STEP: CITY_DEV_STEP, CITY_DEV_COST: CITY_DEV_COST, cityDevOf: cityDevOf, cityDevCost: cityDevCost, canDevCity: canDevCity, devCity: devCity,
-    CITY_LV: CITY_LV, cityGarrisonSquads: cityGarrisonSquads,
+    CITY_LV: CITY_LV, cityGarrisonSquads: cityGarrisonSquads, lootScale: lootScale,
     pendingMarchIds: pendingMarchIds, stuckMarchCount: stuckMarchCount, repairMarch: repairMarch,
     collectTaxAll: collectTaxAll, deconstructAll: deconstructAll, combineAll: combineAll,
     canClaimBigQuest: canClaimBigQuest, claimBigQuest: claimBigQuest, mingjiangCandidates: mingjiangCandidates, canUseMingjiang: canUseMingjiang, useMingjiang: useMingjiang,
