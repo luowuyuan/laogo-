@@ -219,7 +219,7 @@ function vm_gen(){
     { key: 'gaoxian', n: S.items.gaoxian || 0, label: '高级求贤令×' + (S.items.gaoxian || 0) + '（保底≥85）' },
     { key: 'huangbang', n: S.items.huangbang || 0, label: '招皇榜×' + (S.items.huangbang || 0) + '（保底≥92）' }
   ];
-  return { cap: E.genCap(S), captives: captives, list: list, pending: pending, govN: Object.keys(govOf).length, govText: Object.keys(govOf).length ? ('城主 ' + Object.keys(govOf).length + ' 人在外任职（【地图】→ 己方城池可撤任）') : '',
+  return { cap: isFinite(E.genCap(S)) ? E.genCap(S) : '无上限', captives: captives, list: list, pending: pending, govN: Object.keys(govOf).length, govText: Object.keys(govOf).length ? ('城主 ' + Object.keys(govOf).length + ' 人在外任职（【地图】→ 己方城池可撤任）') : '',
     tavern: { canRefresh: cd <= 0, cdText: cd > 0 ? ('冷却 ' + secTxt(cd)) : '', list: tav, ling: ling,
       canDaily: E.canDailyFree(S, now).ok, dailyLeft: E.canDailyFree(S, now).ok ? 1 : 0 } };
 }

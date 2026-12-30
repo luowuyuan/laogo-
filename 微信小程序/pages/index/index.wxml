@@ -230,7 +230,7 @@
           </view>
         </view>
         <view class="panel">
-          <view class="h2">武将（{{gen.cap}} 上限）</view>
+          <view class="h2">武将（{{gen.list.length}} 人 · 上限 {{gen.cap}}）</view>
           <view wx:if="{{gen.pending.length}}" class="opbox">
             <view class="b">★ 待招名将</view>
             <view wx:for="{{gen.pending}}" wx:key="name" class="rowline">

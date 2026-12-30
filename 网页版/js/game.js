@@ -85,7 +85,7 @@
     stone_enh:{name:'强化石', price:25, kind:'mat', desc:'装备强化材料：在【背包】页对装备点【强化】，每次 +1、最高 +15'},
     stone_amp:{name:'增幅石', price:80, kind:'mat', desc:'装备增幅材料：强化到 +3/+6/+9/+12/+15 后可在【背包】页点【增幅】（上限 5 重，每重全属性 +8%）'}
   };
-  var ITEM_ORDER = ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','jiangyin','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','stone_enh','stone_amp'];
+  var ITEM_ORDER = ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','stone_enh','stone_amp'];
   // v5.14：经验书下架（战斗经验已够用），仍保留在 ITEMS 里供旧档道具使用
   var SHOP_HIDE = ['jingyan','yanwu','qiangbing','jiangyin'];   // v5.17：加属性类道具一律下架（全靠肝 / 靠爆）
   function shopOrder(){ return ITEM_ORDER.filter(function(k){ return SHOP_HIDE.indexOf(k) < 0; }); }
@@ -1037,7 +1037,6 @@
 
     {k:'qiangbing',    w:0.25},
 
-    {k:'jiangyin',     w:0.25}
 
   ];
 
@@ -1809,7 +1808,7 @@
     return {ok:true, lines:lines, msg:lines.join('、')};
   }
   // v5.8：君主等级带来的名额贡献封顶 40；将印最多 20 重
-  function genCap(S){ return 4 + Math.min(40, Math.floor(rulerLevel(S) / 2)) + Math.min(BUFF_MAX, (S.buffs && S.buffs.jiangyin) || 0); }
+  function genCap(S){ return Infinity; }   // v5.21：武将上限直接解锁（不再受君主等级/将印限制）
   function rulerLevel(S){ return 1 + Math.floor(Math.sqrt(Math.max(0, S.ruler.rep) / 100)); }
   /* ================= v5.10 称帝（一统天下）与二周目 =================
      条件：把 7 国 + 黄巾 共 8 座都城全部拿下 → 称帝（奖 5,000 黄金）→ 可「开新朝」进入下一周目（城池重归各国，武将/装备/资源保留） */
@@ -3451,7 +3450,7 @@
     var gc0 = genCap(S);
     S.gold = 5000;
     chk('买将印 → 武将上限 +1（无硬顶）', buyItem(S, 'jiangyin').ok && genCap(S) === gc0 + 1);
-    S.buffs.jiangyin = 50; chk('v5.8 将印上限 20 重（旧档 50 也只算 20）', genCap(S) === 4 + Math.min(40, Math.floor(rulerLevel(S) / 2)) + 20);
+    S.buffs.jiangyin = 50; chk('v5.21 武将名额已解锁（genCap = Infinity），将印不再影响名额', genCap(S) === Infinity);
     chk('v5.8 科技上限 10 且书院上限 10、兵营上限 10', TECHS.conscript.max === 10 && BUILDINGS.school.max === 10 && BUILDINGS.inf.max === 10 && BUILDINGS.cha.max === 10);
     // 换国
     S.gold = 5000; var oldNat = S.player.nation;
@@ -3513,15 +3512,13 @@
     var fakeC = {id:'c' + (S.genSeq++), name:'试俘', cls:'步', wu:60, zhi:50, tong:55, lv:5, growth:50, tame:0, from:'test', at:Date.now()};
     S.captives.push(fakeC);
     chk('释放俘虏：移出俘虏营', releaseCaptive(S, fakeC.id).ok && !S.captives.some(function(c){ return c.id === fakeC.id; }));
-    chk('劝降名额已满时拒绝', (function(){
+    chk('v5.21 武将名额已解锁（无上限）：塞满 200 名武将仍可劝降', (function(){
       var gk = {id:'c' + (S.genSeq++), name:'试俘2', cls:'步', wu:60, zhi:50, tong:55, lv:5, growth:50, tame:0, from:'test', at:Date.now()};
       S.captives.push(gk);
-      var saveBuff = S.buffs.jiangyin; S.buffs.jiangyin = 0;
-      while(S.generals.length < genCap(S)) S.generals.push(mkGeneral('塞位' + S.genSeq, '步', 60, 60, 60, 60, S));
-      var rr = canPersuade(S, gk.id); var ok = rr.ok === false && rr.reason.indexOf('名额已满') >= 0;
+      while(S.generals.length < 200) S.generals.push(mkGeneral('塞位' + S.genSeq, '步', 60, 60, 60, 60, S));
+      var rr = canPersuade(S, gk.id); var ok = genCap(S) === Infinity && rr.ok === true;
       releaseCaptive(S, gk.id);
       while(S.generals.length > gN0 + 1) S.generals.pop();
-      S.buffs.jiangyin = saveBuff;
       return ok;
     })());
     S.battleQueue = []; S.expeditions = []; gs[0].state = 'idle';
@@ -4051,8 +4048,8 @@
       var gN0 = Sb.generals.length, um = useMingjiang(Sb);
       chk('v5.16 名将令：招揽一名未归降名将、名将令 −1', um.ok === true && Sb.generals.length === gN0 + 1 && Sb.items.mingjiang === 0 && Sb.famousTaken[um.name] === 1 && famousOwned(Sb, um.name));
       chk('v5.16 没有名将令时不可用', canUseMingjiang(Sb).ok === false && useMingjiang(Sb).ok === false);
-      Sb.items.mingjiang = 1; Sb.generals = []; for(var gi = 0; gi < genCap(Sb); gi++) Sb.generals.push({id:'x' + gi});
-      chk('v5.16 将领名额满时名将令不可用', canUseMingjiang(Sb).ok === false);
+      Sb.items.mingjiang = 1; Sb.generals = Sb.generals.slice(0, 2);
+      chk('v5.21 武将名额解锁后名将令不再受名额限制', genCap(Sb) === Infinity && canUseMingjiang(Sb).ok === true);
     })();
 
     // ================= v5.17 自检：七国之乱（无限本）/ 周目无限叠加 / 商城下架属性道具 =================
@@ -4081,7 +4078,7 @@
       Object.keys(Sd.items).forEach(function(k){ if(Sd.items[k] > 0) anyItem = true; });
       Object.keys(Sd.gems).forEach(function(k){ if(Sd.gems[k] > 0) anyGem = true; });
       chk('v5.19 掉落真实入账（装备 / 宝石 / 物品栏）', anyEquip && anyGem && anyItem);
-      chk('v5.19 掉落池覆盖全部商城道具（含 演武令/强兵令/将印 等）', ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','jiangyin','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','mingjiang','stone_enh','stone_amp'].every(function(k){ return BANDIT_DROP_ITEMS.some(function(x){ return x.k === k; }); }));
+      chk('v5.19 掉落池覆盖全部商城道具（v5.21 去掉已作废的将印）', ['xianling','gaoxian','huangbang','pojun','bingshu','jingyan','xisui','yanwu','qiangbing','chest_bronze','chest_silver','chest_gold','gem_bag','guoyun','mingjiang','stone_enh','stone_amp'].every(function(k){ return BANDIT_DROP_ITEMS.some(function(x){ return x.k === k; }); }));
     })();
 
     // ================= v5.20 自检：一键征收 / 城主 / 一键分解与合成 =================
@@ -4108,7 +4105,7 @@
   }
 
   window.GameEngine = {
-    VERSION: '5.20', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
+    VERSION: '5.21', SAVE_KEY: SAVE_KEY, SLOTS: SLOTS, DUR: DUR, TAVERN_CAP: TAVERN_CAP,
     GEN_LV_MAX: GEN_LV_MAX, BT_MAX: BT_MAX, BINGSHU_MAX: BINGSHU_MAX, REBIRTH_MAX: REBIRTH_MAX, BUFF_MAX: BUFF_MAX,
     TECH_MAX: TECH_MAX, BARRACK_ENH_MAX: BARRACK_ENH_MAX, EQUIP_ENH_MAX: EQUIP_ENH_MAX, EQUIP_LV_MAX: EQUIP_LV_MAX, BANDIT_LV_MAX: BANDIT_LV_MAX,
     BIG_UNITS: BIG_UNITS, BANDIT_GEN_BASE: BANDIT_GEN_BASE, BANDIT_GEN_GROW: BANDIT_GEN_GROW, BANDIT_COUNT_CAP: BANDIT_COUNT_CAP, EXP_PER_LV2: EXP_PER_LV2,
